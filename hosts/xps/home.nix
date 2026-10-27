@@ -87,6 +87,7 @@
     # unstable.insomnia
     unstable.bruno
     buzz
+    buzz-app # Buzz 1.0 beta (`buzz-foundation`), for testing
     git
     zsh
     gum

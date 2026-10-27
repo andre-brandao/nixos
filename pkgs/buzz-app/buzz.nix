@@ -1,146 +1,215 @@
 {
   lib,
   stdenv,
+  rustPlatform,
+  buzz-source,
+  buzz-sidecars,
   fetchurl,
-  dpkg,
-  autoPatchelfHook,
+  cargo-tauri,
+  nodejs_24,
+  pnpm_11,
+  fetchPnpmDeps,
+  pnpmConfigHook,
+  pkg-config,
+  cmake,
+  perl,
   wrapGAppsHook3,
+  alsa-lib,
   bash,
   coreutils,
   findutils,
   git,
   gnugrep,
   gnused,
-  alsa-lib,
-  gtk3,
-  gdk-pixbuf,
-  cairo,
-  glib,
   glib-networking,
-  webkitgtk_4_1,
-  libsoup_3,
   gst_all_1,
-  libglvnd,
-  libx11,
-  libxtst,
-  libxcomposite,
-  libxrandr,
-  libxext,
-  libxi,
-  libxfixes,
-  libxdamage,
-  libxcursor,
-  libxrender,
-  libxscrnsaver,
-  libxxf86vm,
+  gtk3,
+  libayatana-appindicator,
+  libopus,
+  libsoup_3,
+  openssl,
+  webkitgtk_4_1,
+  xdotool,
+  vulkan-loader,
+  withMeshLlm ? true,
 }:
-stdenv.mkDerivation rec {
-  pname = "buzz-desktop";
-  version = "0.5.28";
 
-  src = fetchurl {
-    url = "https://github.com/block/buzz/releases/download/desktop-v${version}/Buzz_${version}_amd64.deb";
-    hash = "sha256-U2CfpYanh4cfCAsL/OZ5Yz5Ff2UJgkEcgboQRkjDiMs=";
+# Buzz 0.x desktop app (block/buzz), built from source with the sidecars
+# bundled. Ported from fosskar/buzz-flake with NixOS-specific fixes below.
+
+let
+  # sherpa-onnx-sys downloads a prebuilt static library archive from GitHub in
+  # its build script. SHERPA_ONNX_ARCHIVE_DIR makes it use a local copy instead.
+  sherpaVersion = "1.13.4";
+  sherpaArchives = {
+    x86_64-linux = {
+      name = "sherpa-onnx-v${sherpaVersion}-linux-x64-static-lib.tar.bz2";
+      hash = "sha256-dobFTDh6slsTqdsB1HHgPKWk+2aFGnv4XZLoRzZyc9I=";
+    };
+    aarch64-linux = {
+      name = "sherpa-onnx-v${sherpaVersion}-linux-aarch64-static-lib.tar.bz2";
+      hash = "sha256-9DD+zbDTlSjbHUmy4oPcTgt9R4T0H8aOr8stWxhu6hI=";
+    };
+  };
+  sherpaArchive =
+    sherpaArchives.${stdenv.hostPlatform.system}
+      or (throw "buzz-desktop: no sherpa-onnx prebuilt archive for ${stdenv.hostPlatform.system}");
+  sherpaArchiveDir = fetchurl {
+    inherit (sherpaArchive) name hash;
+    url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v${sherpaVersion}/${sherpaArchive.name}";
+    downloadToTemp = true;
+    recursiveHash = true;
+    postFetch = ''
+      mkdir -p $out
+      mv "$downloadedFile" "$out/${sherpaArchive.name}"
+    '';
   };
 
+  # Tools managed agents shell out to via buzz-dev-mcp.
+  agentPath = lib.makeBinPath [
+    bash
+    coreutils
+    findutils
+    git
+    gnugrep
+    gnused
+  ];
+in
+rustPlatform.buildRustPackage (finalAttrs: {
+  pname = "buzz-desktop";
+  inherit (buzz-source) version src;
+
+  cargoRoot = "desktop/src-tauri";
+  buildAndTestSubdir = "desktop/src-tauri";
+
+  buildFeatures = lib.optionals withMeshLlm [ "mesh-llm" ];
+
+  cargoHash = buzz-source.desktopCargoHash;
+
+  pnpmDeps = fetchPnpmDeps {
+    inherit (finalAttrs) pname version src;
+    pnpm = pnpm_11;
+    fetcherVersion = 4;
+    pnpmWorkspaces = [ "buzz" ];
+    hash = buzz-source.desktopPnpmHash;
+  };
+
+  pnpmWorkspaces = [ "buzz" ];
+
   nativeBuildInputs = [
-    dpkg
-    autoPatchelfHook
+    cargo-tauri.hook
+    rustPlatform.bindgenHook
+    nodejs_24
+    pnpm_11
+    pnpmConfigHook
+    pkg-config
+    cmake
+    perl
     wrapGAppsHook3
   ];
 
   buildInputs = [
     alsa-lib
-    gtk3
-    gdk-pixbuf
-    cairo
-    glib
     # GIO TLS backend (libgiognutls). Without it WebKit's fetch() fails every
     # https:// request with "Load failed" — the WebSocket still works because
     # Tauri routes it through Rust, not the webview.
     glib-networking
-    webkitgtk_4_1
-    libsoup_3
-    libglvnd
-    libx11
-    libxtst
-    libxcomposite
-    libxrandr
-    libxext
-    libxi
-    libxfixes
-    libxdamage
-    libxcursor
-    libxrender
-    libxscrnsaver
-    libxxf86vm
+    # webkitgtk resolves its media pipeline through the plugin registry at
+    # runtime; without these the web process finds no appsink/appsrc and the
+    # window stays blank. wrapGAppsHook3 turns them into
+    # GST_PLUGIN_SYSTEM_PATH_1_0.
     gst_all_1.gstreamer
     gst_all_1.gst-plugins-base
     gst_all_1.gst-plugins-good
     gst_all_1.gst-plugins-bad
-    gst_all_1.gst-plugins-ugly
     gst_all_1.gst-libav
+    gtk3
+    libayatana-appindicator
+    libopus
+    libsoup_3
+    openssl
+    webkitgtk_4_1
+    xdotool
   ];
 
-  dontBuild = true;
-  dontConfigure = true;
+  postPatch = ''
+    # Compositing is disabled in preFixup, and webkitgtk aborts in
+    # startViewTransition without it.
+    substituteInPlace desktop/src/app/communityViewTransition.ts \
+      --replace-fail 'if (!document.startViewTransition) {' 'if (true) {'
 
-  unpackPhase = ''
-    dpkg-deb -x $src .
+    # Managed-agent discovery probes a login shell to build the agents' PATH
+    # and hardcodes /bin/zsh + /bin/bash, neither of which exists on NixOS.
+    # Point the probe at the system zsh (so agents inherit the user's real
+    # PATH) with a store bash as fallback.
+    substituteInPlace desktop/src-tauri/src/managed_agents/discovery/login_shell.rs \
+      --replace-fail 'vec![PathBuf::from("/bin/zsh"), PathBuf::from("/bin/bash")]' \
+        'vec![PathBuf::from("/run/current-system/sw/bin/zsh"), PathBuf::from("${lib.getExe bash}")]'
+    substituteInPlace desktop/src-tauri/src/commands/agent_discovery.rs \
+      --replace-fail 'std::path::Path::new("/bin/zsh")' \
+        'std::path::Path::new("/run/current-system/sw/bin/zsh")' \
+      --replace-fail 'std::path::PathBuf::from("/bin/zsh")' \
+        'std::path::PathBuf::from("/run/current-system/sw/bin/zsh")' \
+      --replace-fail 'std::path::PathBuf::from("/bin/bash")' \
+        'std::path::PathBuf::from("${lib.getExe bash}")'
   '';
 
-  installPhase = ''
-    runHook preInstall
+  dontUseCmakeConfigure = true;
 
-    mkdir -p $out/bin
-    mkdir -p $out/share
+  env = {
+    SHERPA_ONNX_ARCHIVE_DIR = sherpaArchiveDir;
+    # Several dependencies still ship pre-3.5 CMakeLists files.
+    CMAKE_POLICY_VERSION_MINIMUM = "3.5";
+  };
 
-    # Copy binaries
-    cp usr/bin/* $out/bin/
-
-    # Copy desktop file and icons
-    cp -r usr/share/applications $out/share/
-    cp -r usr/share/icons $out/share/
-
-    # Fix desktop file Exec path
-    substituteInPlace $out/share/applications/Buzz.desktop \
-      --replace-fail 'Exec=buzz-desktop' "Exec=$out/bin/buzz-desktop"
-
-    runHook postInstall
+  # Tauri validates every `externalBin` entry at compile time, so the sidecars
+  # must be in place with the host triple suffix before the bundle is built.
+  preBuild = ''
+    mkdir -p desktop/src-tauri/binaries
+    for bin in ${lib.concatStringsSep " " buzz-sidecars.sidecarNames}; do
+      install -m755 ${buzz-sidecars}/bin/$bin \
+        desktop/src-tauri/binaries/$bin-${stdenv.hostPlatform.rust.rustcTarget}
+    done
   '';
 
+  doCheck = false;
+
+  # WEBKIT_*: what `--safe-rendering` sets. The flag itself cannot be used: the
+  # bundled sidecars share this wrapper and buzz-acp rejects unknown arguments.
+  # Hardware GL compositing fails on NixOS, so force the SHM/no-compositing path.
+  #
+  # BUZZ_SHELL / PATH: buzz-dev-mcp spawns bare `bash` off the PATH it inherits
+  # from this process, so pin a real bash and append the tools agents invoke.
   preFixup = ''
-    # Wrap buzz-desktop with WebKit software rendering fallback
-    # Hardware GL compositing fails in NixOS FHS sandbox
-    #
-    # BUZZ_SHELL / PATH: managed agents shell out via buzz-dev-mcp, which spawns
-    # bare `bash` off the PATH it inherits from this process. Buzz normally
-    # widens that PATH by probing a login shell, but login_shell_candidates()
-    # hardcodes /bin/zsh and /bin/bash (discovery.rs:765, verified at 0.5.6) —
-    # neither exists on NixOS, so the probe fails and build_augmented_path()
-    # falls back to appending the launcher's own PATH (runtime/path.rs:50).
-    # Pin a real bash and append the tools agents actually invoke.
     gappsWrapperArgs+=(
-      --set WEBKIT_DISABLE_COMPOSITING_MODE 1
-      --set-default BUZZ_SHELL ${bash}/bin/bash
-      --suffix PATH : ${
-        lib.makeBinPath [
-          bash
-          coreutils
-          findutils
-          git
-          gnugrep
-          gnused
+      --set-default WEBKIT_DMABUF_RENDERER_FORCE_SHM 1
+      --set-default WEBKIT_DISABLE_COMPOSITING_MODE 1
+      --set-default BUZZ_SHELL ${lib.getExe bash}
+      --suffix PATH : ${agentPath}
+    )
+  ''
+  + lib.optionalString withMeshLlm ''
+    gappsWrapperArgs+=(
+      --prefix LD_LIBRARY_PATH : "${
+        lib.makeLibraryPath [
+          stdenv.cc.cc.lib
+          vulkan-loader
         ]
-      }
+      }"
     )
   '';
 
-  meta = with lib; {
-    description = "Buzz desktop app - voice AI by Block";
-    homepage = "https://github.com/block/buzz";
-    license = licenses.asl20;
-    platforms = platforms.linux;
+  # The bundled entry ships an empty `Categories=`, which leaves the app
+  # unsorted in application menus.
+  postInstall = ''
+    substituteInPlace $out/share/applications/Buzz.desktop \
+      --replace-fail 'Categories=' 'Categories=Network;InstantMessaging;Chat;'
+  '';
+
+  passthru.updateScript = ./update.sh;
+
+  meta = buzz-source.meta // {
+    description = "Buzz desktop app";
     mainProgram = "buzz-desktop";
   };
-}
+})
