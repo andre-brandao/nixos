@@ -37,7 +37,7 @@
           "https://buzz.developing.company" = {
             helper = [
               ""
-              "${pkgs.buzz}/bin/git-credential-nostr"
+              "${pkgs.buzz-sidecars}/bin/git-credential-nostr"
             ];
             useHttpPath = true;
           };

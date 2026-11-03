@@ -3,8 +3,7 @@
 # shellcheck shell=bash
 #
 # Moves the block/buzz pin (source.nix) to the newest `desktop-v*` release and
-# refreshes the hashes that follow from it. buzz-desktop and buzz-sidecars are
-# cut from that one commit. Run from anywhere: ./pkgs/buzz-app/update.sh
+# refreshes the sidecars' cargo hash. Run from anywhere: ./pkgs/buzz-app/update.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
@@ -42,19 +41,6 @@ sed -i \
   -e "s|^\([[:space:]]*\)hash = \".*\";|\1hash = \"$src_hash\";|" \
   "$source_nix"
 
-src="$(nix eval --raw "$REPO_ROOT#buzz.src")"
-
-# sherpa-onnx-sys downloads a prebuilt archive keyed by its own version, and
-# the two per-platform hashes cannot be derived on one builder. Refuse the bump
-# instead of leaving a pin that no longer matches the lockfile.
-locked_sherpa="$(sed -n '/^name = "sherpa-onnx-sys"$/{n;s/^version = "\(.*\)"$/\1/p;}' \
-  "$src/desktop/src-tauri/Cargo.lock")"
-pinned_sherpa="$(sed -n 's/^[[:space:]]*sherpaVersion = "\(.*\)";.*/\1/p' "$SCRIPT_DIR/buzz.nix")"
-if [[ $locked_sherpa != "$pinned_sherpa" ]]; then
-  echo "buzz-desktop: sherpa-onnx moved $pinned_sherpa -> $locked_sherpa; update sherpaVersion and both archive hashes in buzz.nix by hand" >&2
-  exit 1
-fi
-
 # Fixed-output rebuild: plant a wrong hash, read the real one off the failure.
 set_hash() {
   sed -i "s|^\([[:space:]]*\)$1 = \".*\";|\1$1 = \"$2\";|" "$source_nix"
@@ -74,7 +60,5 @@ refresh_hash() {
 }
 
 refresh_hash cargoHash buzz-sidecars.cargoDeps
-refresh_hash desktopCargoHash buzz.cargoDeps
-refresh_hash desktopPnpmHash buzz.pnpmDeps
 
 echo ":: buzz $current -> $latest"

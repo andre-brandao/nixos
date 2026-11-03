@@ -9,6 +9,5 @@ in
   hyprland-preview-share-picker = pkgs.callPackage ../pkgs/hyprland-preview-share-picker { };
   dev-scripts = pkgs.callPackage ../pkgs/dev-scripts { };
   niri-scratchpad = pkgs.callPackage ../pkgs/niri-scratchpad { };
-  buzz = buzzPackages.buzz-desktop;
-  inherit (buzzPackages) buzz-sidecars buzz-app;
+  inherit (buzzPackages) buzz-sidecars buzz-app buzzodz;
 }

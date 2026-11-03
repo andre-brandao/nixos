@@ -3,7 +3,7 @@
   rustPlatform,
   writeText,
   buzz-app-source,
-  buzz-app-goose-acp,
+  buzz-app-agent-command,
   cargo-tauri,
   nodejs_24,
   pnpm_11,
@@ -68,8 +68,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   dontUseCmakeConfigure = true;
 
-  # The upstream beforeBuildCommand clones and compiles goose; the prebuilt
-  # goose-acp is staged below instead. The version is what release.yml injects.
+  # The upstream beforeBuildCommand downloads goose-acp (left out) and
+  # cargo-builds buzz-agent-command (staged prebuilt below). The version is
+  # what release.yml injects.
   tauriBuildFlags = [
     "--config"
     (writeText "tauri.nix.conf.json" (
@@ -91,12 +92,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # Tauri bundles src-tauri/resources/bin/ as the app's `bin` resources, where
   # host_process.rs resolves bundled programs.
   preBuild = ''
-    install -Dm755 ${lib.getExe buzz-app-goose-acp} src-tauri/resources/bin/goose-acp
+    install -Dm755 ${lib.getExe buzz-app-agent-command} src-tauri/resources/bin/buzz-agent-command
   '';
 
   doCheck = false;
 
-  # Same safe-rendering defaults as buzz-desktop: hardware GL compositing
+  # Safe-rendering defaults (what `--safe-rendering` sets): hardware GL compositing
   # fails on NixOS.
   preFixup = ''
     gappsWrapperArgs+=(
@@ -105,7 +106,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     )
   '';
 
-  # The bundled entry ships an empty `Categories=`, as buzz-desktop's does.
+  # The bundled entry ships an empty `Categories=`.
   postInstall = ''
     substituteInPlace "$out/share/applications/Buzz Foundation.desktop" \
       --replace-fail 'Categories=' 'Categories=Network;InstantMessaging;Chat;'

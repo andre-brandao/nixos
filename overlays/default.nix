@@ -3,11 +3,12 @@ let
   additions = final: prev: {
     hyprland-preview-share-picker = final.callPackage ../pkgs/hyprland-preview-share-picker { };
     niri-scratchpad = final.callPackage ../pkgs/niri-scratchpad { };
-    # block/buzz desktop app, sidecars and the Buzz 1.0 beta, built from source.
+    # block/buzz CLI helpers, plus the Buzz 1.0 beta app and its plugin CLI,
+    # built from source.
     buzzPackages = final.callPackage ../pkgs/buzz-app { };
-    buzz = final.buzzPackages.buzz-desktop;
     buzz-sidecars = final.buzzPackages.buzz-sidecars;
     buzz-app = final.buzzPackages.buzz-app;
+    buzzodz = final.buzzPackages.buzzodz;
 
     steam = prev.steam.override {
       extraArgs = "-cef-disable-gpu-compositing";
