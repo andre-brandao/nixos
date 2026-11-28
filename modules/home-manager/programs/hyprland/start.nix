@@ -12,7 +12,7 @@
       "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
       "dbus-update-activation-environment --systemd --all"
       # "systemctl --user import-environment PATH"
-      "swww-daemon"
+      "awww-daemon"
       "swaync -s"
       # "syshud -p right -o v"
       "pypr"

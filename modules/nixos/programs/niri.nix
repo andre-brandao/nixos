@@ -79,7 +79,7 @@
       brightnessctl
       libnotify
 
-      swww
+      awww
       nautilus
       # alacritty
       # kdePackages.qtwayland

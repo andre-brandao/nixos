@@ -10,7 +10,7 @@
     pyprland
     cliphist
     # syshud
-    swww
+    awww
 
     blueberry
     hyprsysteminfo
@@ -46,7 +46,7 @@
     #
     gromit-mpx
     (writeShellScriptBin "walpaper-picker" ''
-      ${waypaper}/bin/waypaper --backend swww --folder ~/Pictures/Wallpapers
+      ${waypaper}/bin/waypaper --backend awww --folder ~/Pictures/Wallpapers
     '')
   ];
 }

@@ -14,7 +14,7 @@ let
 
     lss = "eza --icons -l -T -L=1";
     fd = "fd -Lu";
-    wpp = "${lib.getExe pkgs.waypaper} --backend swww --folder ~/Pictures/Wallpapers";
+    wpp = "${lib.getExe pkgs.waypaper} --backend awww --folder ~/Pictures/Wallpapers";
     # c = "git commit";
     # ca = "git commit --amend";
     cm = "git commit --message";

@@ -111,7 +111,10 @@
   inputs = {
     systems.url = "github:nix-systems/default-linux";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware/master";
+      inputs.nixpkgs.follows = "nixpkgs"; # only used for its tests
+    };
     # The next two are for pinning to stable vs unstable regardless of what the above is set to
     # This is particularly useful when an upcoming stable release is in beta because you can effectively
     # keep 'nixpkgs-stable' set to stable for critical packages while setting 'nixpkgs' to the beta branch to
@@ -143,11 +146,15 @@
       url = "github:andre-brandao/wallpapers";
       flake = false;
     };
-    stylix.url = "github:danth/stylix/release-26.05";
+    stylix = {
+      url = "github:nix-community/stylix/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     shell = {
       url = "github:andre-brandao/gpui-shell/dev";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.matugen.inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # devenv.url = "github:cachix/devenv";

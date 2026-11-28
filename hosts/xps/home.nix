@@ -39,7 +39,7 @@
   home.username = settings.username;
   home.homeDirectory = "/home/" + settings.username;
   home.packages = with pkgs; [
-    firefox-beta
+    firefox
     brave
     unstable.spotify
     unstable.discord
