@@ -146,7 +146,7 @@
     stylix.url = "github:danth/stylix/release-26.05";
 
     shell = {
-      url = "github:andre-brandao/gpui-shell/next";
+      url = "github:andre-brandao/gpui-shell/dev";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

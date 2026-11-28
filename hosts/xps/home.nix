@@ -87,7 +87,7 @@
     # unstable.insomnia
     unstable.bruno
     buzz-sidecars # `buzz` CLI, git-credential-nostr
-    buzz-app # Buzz 1.0 beta (`buzz-foundation`)
+    buzz-app # Buzz 1.0 beta (`Buzz`)
     buzzodz # Buzz 1.0 plugin CLI
     git
     zsh

@@ -413,16 +413,16 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1793046875,
-        "narHash": "sha256-sSgkIRgOtTlWcMoNeWp11T+5q1wBQ+cCucoPzt5/nlU=",
+        "lastModified": 1793850497,
+        "narHash": "sha256-8/hlO7DCTU1WY+0CSRBqVVlq/Ka2mviYyMsUYTguab4=",
         "owner": "andre-brandao",
         "repo": "gpui-shell",
-        "rev": "3d703bea718008fb29d8583946565df885e1dd0d",
+        "rev": "f07d24747fdd3d2d09b09c651c8a4e357bbef1a8",
         "type": "github"
       },
       "original": {
         "owner": "andre-brandao",
-        "ref": "next",
+        "ref": "dev",
         "repo": "gpui-shell",
         "type": "github"
       }

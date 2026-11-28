@@ -25,7 +25,8 @@
   defaultCommunityUrl ? null,
 }:
 
-# Buzz 1.0 beta desktop app (block/buzz-app). Installs as `buzz-foundation`.
+# Buzz 1.0 beta desktop app (block/buzz-app). Installs as `Buzz` (the Cargo
+# package name; it was `buzz-foundation` before 0.7.0).
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "buzz-app";
   inherit (buzz-app-source) version src cargoHash;
@@ -114,6 +115,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = buzz-app-source.meta // {
     description = "Buzz 1.0 desktop app (beta)";
-    mainProgram = "buzz-foundation";
+    mainProgram = "Buzz";
   };
 })
