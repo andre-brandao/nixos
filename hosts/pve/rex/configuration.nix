@@ -20,6 +20,7 @@
     inputs.rex.nixosModules.default
     ./modules/users.nix
     ./modules/disko.nix
+    ./modules/ai.nix
   ];
 
   networking.hostName = "rex";
@@ -133,6 +134,7 @@
   programs.git.enable = true;
   environment.systemPackages = with pkgs; [
     ghostty.terminfo # clients SSH in from Ghostty (TERM=xterm-ghostty)
+
     gh
     helix
     vim

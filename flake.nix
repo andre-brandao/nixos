@@ -156,6 +156,7 @@
     #   nix flake update rex
     rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
 
+
     shell = {
       url = "github:andre-brandao/gpui-shell/dev";
       inputs.nixpkgs.follows = "nixpkgs";
