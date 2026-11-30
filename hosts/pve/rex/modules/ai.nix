@@ -64,7 +64,11 @@ let
 in
 {
   environment.systemPackages = [
-    agents.claude-code
+    # The wrapper prefixes LD_LIBRARY_PATH with alsa-lib, and every child of a
+    # Claude session inherits it. Unstable's alsa-lib needs a newer glibc than
+    # the system, which broke system Chromium ("GLIBC_2.43 not found"). Use the
+    # system alsa-lib (older glibc, so still loadable by claude itself).
+    (agents.claude-code.override { inherit (pkgs) alsa-lib; })
     agents.codex
     setup-codex
   ];
