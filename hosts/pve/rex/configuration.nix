@@ -21,6 +21,7 @@
     ./modules/users.nix
     ./modules/disko.nix
     ./modules/ai.nix
+    ./modules/browser.nix
   ];
 
   networking.hostName = "rex";
