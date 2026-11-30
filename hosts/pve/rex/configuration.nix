@@ -31,6 +31,7 @@
   custom.users = {
     andre = {
       admin = true;
+      groups = [ "docker" ];
       shell = "zsh";
       tailscale = [ "andre-brandao@github" ];
       sshKeys = [
@@ -40,6 +41,7 @@
     };
     breno = {
       admin = true;
+      groups = [ "docker" ];
       tailscale = [ "oliveira.brenobrandao@gmail.com" ];
       sshKeys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILA+W8phzDb52WGDE02Y42PAd/NG7WHmyPfmzOlEqpms brenoca35@gmail.com"
@@ -83,6 +85,15 @@
   };
   boot.loader.efi.canTouchEfiVariables = false;
   services.qemuGuest.enable = true;
+
+  # Docker; members of the `docker` group (andre, breno) can use it — root-equivalent.
+  virtualisation.docker = {
+    enable = true;
+    autoPrune = {
+      enable = true;
+      dates = "weekly";
+    };
+  };
   zramSwap = {
     enable = true;
     memoryPercent = 50;
