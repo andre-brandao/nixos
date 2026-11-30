@@ -71,6 +71,11 @@
   #   Attach: rex --server rex.<tailnet>.ts.net
   #   Debug:  journalctl -u rex-login-server -u rex-tailscale-serve
   # Bumping the `rex` flake input restarts servers — do it deliberately.
+  # Browser origins allowed to open WebSockets (Backstage plugin testing).
+  # NOTE: as of rex 0.1.0-preview.25 only the shared server (`services.rex.enable`)
+  # passes this on; the login server ignores it.
+  services.rex.webSocketOriginPatterns = [ "https://backstage.developing.company" ];
+
   services.rex.loginServer = {
     enable = true;
     socketActivation = true;
