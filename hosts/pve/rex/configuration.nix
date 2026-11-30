@@ -120,7 +120,16 @@
   };
 
   # ---- Tooling (projects bring their own toolchains via direnv) ------------
-  programs.direnv.enable = true; # includes nix-direnv
+  # direnv + nix-direnv (cached `use flake` shells, GC-rooted). Run
+  # `direnv allow` once per repo; after that the devShell loads on `cd`.
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    settings.global = {
+      hide_env_diff = true; # skip the huge "export +AR +CC ..." line
+      warn_timeout = "60s"; # flake builds are slow; don't nag
+    };
+  };
   programs.git.enable = true;
   environment.systemPackages = with pkgs; [
     ghostty.terminfo # clients SSH in from Ghostty (TERM=xterm-ghostty)
