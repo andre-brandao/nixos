@@ -17,6 +17,9 @@
     networkmanager.enable = true;
   };
 
+  # SSH in from Ghostty (TERM=xterm-ghostty) without "unknown terminal type"
+  environment.systemPackages = [ pkgs.ghostty.terminfo ];
+
   # Use the boot drive for grub
   # boot.loader.grub.enable = lib.mkDefault true;
   # boot.loader.grub.devices = [ "nodev" ];

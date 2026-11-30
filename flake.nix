@@ -151,6 +151,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Rex terminal multiplexer (prebuilt binary). Bumping it restarts the
+    # shared server on pve-rex and kills sessions — update deliberately:
+    #   nix flake update rex
+    rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+
     shell = {
       url = "github:andre-brandao/gpui-shell/dev";
       inputs.nixpkgs.follows = "nixpkgs";
