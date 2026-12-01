@@ -22,6 +22,7 @@
     ./modules/disko.nix
     ./modules/ai.nix
     ./modules/browser.nix
+    ./modules/rexback.nix
   ];
 
   networking.hostName = "rex";
@@ -29,7 +30,7 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   # ---- Users ---------------------------------------------------------------
-  custom.users = {
+  custom.users = rec {
     andre = {
       admin = true;
       groups = [ "docker" ];
@@ -48,11 +49,13 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILA+W8phzDb52WGDE02Y42PAd/NG7WHmyPfmzOlEqpms brenoca35@gmail.com"
       ];
     };
-    # Shared pairing account. No SSH keys: entered only by choosing the `dev`
-    # account in the Rex client. Has sudo so shared sessions can admin the box.
+    # Shared pairing account: the `dev` account in the Rex client, rexback
+    # (Backstage) sessions, and SSH (ssh dev@rex) with andre's keys. Has sudo
+    # so shared sessions can admin the box.
     dev = {
       admin = true;
       shared = true;
+      sshKeys = andre.sshKeys;
       tailscale = [
         "andre-brandao@github"
         "oliveira.brenobrandao@gmail.com"
@@ -71,15 +74,18 @@
   #   Attach: rex --server rex.<tailnet>.ts.net
   #   Debug:  journalctl -u rex-login-server -u rex-tailscale-serve
   # Bumping the `rex` flake input restarts servers — do it deliberately.
-  # Browser origins allowed to open WebSockets (Backstage plugin testing).
-  # NOTE: as of rex 0.1.0-preview.25 only the shared server (`services.rex.enable`)
-  # passes this on; the login server ignores it.
-  services.rex.webSocketOriginPatterns = [ "https://backstage.developing.company" ];
-
   services.rex.loginServer = {
     enable = true;
     socketActivation = true;
     tailscaleServe.enable = true;
+  };
+
+  # Second, shared server for browser clients (the login server can't allow
+  # extra WebSocket origins). Runs as `dev`; Backstage connects to
+  # https://rex.<tailnet>.ts.net:7298 — see modules/rexback.nix.
+  custom.rexback = {
+    enable = true;
+    origins = [ "https://backstage.developing.company" ];
   };
 
   # ---- Boot / VM -----------------------------------------------------------
