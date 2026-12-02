@@ -13,6 +13,8 @@ lib.makeScope newScope (self: {
   # Buzz 1.0 (beta) lives in block/buzz-app with its own pin.
   buzz-app-source = self.callPackage ./app/source.nix { };
   buzz-app-agent-command = self.callPackage ./app/agent-command.nix { };
-  buzz-app = self.callPackage ./app/package.nix { };
+  # Official stable .deb; ./app/package.nix is the (slow) from-source build.
+  buzz-app = self.callPackage ./app/deb.nix { };
+  buzz-app-from-source = self.callPackage ./app/package.nix { };
   buzzodz = self.callPackage ./app/buzzodz.nix { };
 })
