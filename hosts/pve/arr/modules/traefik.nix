@@ -1,7 +1,10 @@
-# Two faces, as on the old VM:
-#   tailnet  :80/:443  https://arr.<tailnet>/<app>   (tailscale certs)
-#   external :81/:444  gaspar./request.cinelist.net      (cloudflare DNS-01 certs,
-#                                                         reached through cloudflared)
+# Two faces:
+#   tailnet  :80/:443  https://arr.<tailnet>/<app>      (tailscale certs)
+#   public   :444      https://<sub>.cinelist.net        (wildcard cert, cloudflare DNS-01)
+#
+# Public: each name in ../public-hosts.json gets a CNAME to the tunnel
+# (terraform/cloudflare) and a router here, both from that one file.
+# :444 is not opened in the firewall; cloudflared runs on this host.
 {
   config,
   lib,
@@ -29,20 +32,9 @@ let
   };
   local = port: { loadBalancer.servers = [ { url = "http://127.0.0.1:${toString port}"; } ]; };
 
-  externalRouters = name: host: {
-    "${name}" = {
-      rule = "Host(`${host}`)";
-      entryPoints = [ "web-external" ];
-      middlewares = [ "https-redirect" ];
-      service = name;
-    };
-    "${name}-secure" = {
-      rule = "Host(`${host}`)";
-      entryPoints = [ "websecure-external" ];
-      service = name;
-      tls.certResolver = "cloudflare";
-    };
-  };
+  # public subdomain of `domain` -> local port (gaspar = jellyfin, request = seerr).
+  # Shared with terraform/cloudflare, which creates one CNAME per entry.
+  public = lib.importJSON ../public-hosts.json;
 in
 {
   networking.firewall.allowedTCPPorts = [
@@ -83,9 +75,19 @@ in
           };
         };
         websecure.address = ":443";
-        # cloudflared -> traefik (not opened in the firewall; tunnel runs on-host)
-        web-external.address = ":81";
-        websecure-external.address = ":444";
+        # cloudflared -> traefik. Every router here gets one wildcard cert.
+        websecure-external = {
+          address = ":444";
+          http.tls = {
+            certResolver = "cloudflare";
+            domains = [
+              {
+                main = domain;
+                sans = [ "*.${domain}" ];
+              }
+            ];
+          };
+        };
       };
 
       certificatesResolvers = {
@@ -116,10 +118,6 @@ in
 
     dynamicConfigOptions.http = {
       middlewares = {
-        https-redirect.redirectScheme = {
-          scheme = "https";
-          permanent = true;
-        };
         qbit-redirect.redirectRegex = {
           regex = "^(.*)/qbit$";
           replacement = "\${1}/qbit/";
@@ -151,15 +149,23 @@ in
             tls.certResolver = "vpnresolver";
           };
         }
-        // externalRouters "jellyfin" "gaspar.${domain}"
-        // externalRouters "seerr" "request.${domain}";
+        // lib.mapAttrs' (
+          sub: _:
+          lib.nameValuePair "public-${sub}" {
+            rule = "Host(`${sub}.${domain}`)";
+            entryPoints = [ "websecure-external" ];
+            service = "public-${sub}";
+            tls = { }; # cert from the entrypoint
+          }
+        ) public;
 
-      services = lib.mapAttrs (_: local) tailnetApps // {
-        qbittorrent = local 5656;
-        homepage = local config.services.homepage-dashboard.listenPort;
-        jellyfin = local 8096;
-        seerr = local 5055;
-      };
+      services =
+        lib.mapAttrs (_: local) tailnetApps
+        // lib.mapAttrs' (sub: port: lib.nameValuePair "public-${sub}" (local port)) public
+        // {
+          qbittorrent = local 5656;
+          homepage = local config.services.homepage-dashboard.listenPort;
+        };
     };
   };
 }

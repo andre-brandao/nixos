@@ -1,7 +1,6 @@
-# Remote-managed (token) Cloudflare tunnel, same tunnel as the old VM.
-# Runs on the host network, so in the Cloudflare dashboard the public
-# hostnames must point at http://localhost:81 (or https://localhost:444 with
-# "No TLS Verify") instead of the old compose name `traefik`.
+# Remote-managed (token) Cloudflare tunnel `arr` on the Hobby account.
+# Runs on the host network; the tunnel (terraform/cloudflare) sends all of
+# *.cinelist.net to traefik on https://localhost:444, which does the routing.
 { config, ... }:
 {
   sops.secrets.cf_tunnel_token = { };

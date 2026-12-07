@@ -1,11 +1,13 @@
-# Media library on TrueNAS (same mount the Ubuntu VM had in /etc/fstab).
+# Media library on TrueNAS (same export the Ubuntu VM mounted).
 { ... }:
 {
   boot.supportedFilesystems = [ "nfs" ];
   services.rpcbind.enable = true;
 
   fileSystems."/mnt/media" = {
-    device = "truenas:/mnt/default/media";
+    # LAN IP, not `truenas`: that name only resolves via Tailscale MagicDNS,
+    # which isn't up yet at boot (mount failed -> every container failed).
+    device = "192.168.0.250:/mnt/default/media";
     fsType = "nfs";
     options = [
       "_netdev"

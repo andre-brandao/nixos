@@ -18,8 +18,15 @@ terraform {
       source  = "bpg/proxmox"
       version = "0.89.1"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.30"
+    }
   }
 }
+
+# Auth: CLOUDFLARE_API_TOKEN from .env (Hobby account token).
+provider "cloudflare" {}
 provider "proxmox" {
   endpoint = "https://pve:8006/"
 

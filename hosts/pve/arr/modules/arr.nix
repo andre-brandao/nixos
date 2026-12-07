@@ -93,7 +93,16 @@ lib.mkMerge [
         };
         environmentFiles = [ config.sops.templates."gluetun.env".path ];
         # Started = healthy, so qbittorrent never runs without the tunnel.
+        # The image is OCI-format, which drops the Dockerfile HEALTHCHECK, so
+        # it is repeated here (same command/timings as upstream's Dockerfile).
         podman.sdnotify = "healthy";
+        extraOptions = [
+          "--health-cmd=/gluetun-entrypoint healthcheck"
+          "--health-interval=5s"
+          "--health-timeout=5s"
+          "--health-start-period=10s"
+          "--health-retries=3"
+        ];
       };
 
       qbittorrent = {

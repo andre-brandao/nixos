@@ -6,7 +6,7 @@
 # working. Traefik, homepage and the NFS media mount are native NixOS.
 #
 #   App config: /srv/arr/<app>     (was /home/docker/arrflix/docker/<app>)
-#   Media:      /mnt/media             (NFS truenas:/mnt/default/media)
+#   Media:      /mnt/media             (NFS 192.168.0.250:/mnt/default/media)
 #   Tailnet:    https://arr.fable-company.ts.net/{sonarr,radarr,...}
 #
 # Deploy: nixos-rebuild switch --flake .#pve-arr --target-host andre@arr --sudo
