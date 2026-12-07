@@ -1,6 +1,15 @@
 keys:
   - &primary age1dc03z4d7y8ra07jeyqn2l0jn3ed0aq07k3947j5pkx8fsuhkhpcs9eqr35
 creation_rules:
+  # Per-host rules (primary + the VM's SSH host key) are managed by
+  # scripts/pve-host-key.sh and must stay above the catch-all below.
+  # host:arr
+  - path_regex: hosts/pve/arr/secrets\.yaml$
+    key_groups:
+      - age:
+          - *primary
+          - age1mn90qsh3drcympsgq2l5v5u0zfuqcvtc0w23ncj2aqjdswvr4d4szejx2n # host:arr
+  # end-hosts
   - path_regex: hosts/.*/secrets\.yaml$
     key_groups:
       - age:

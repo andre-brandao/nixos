@@ -12,6 +12,7 @@
     (modulesPath + "/installer/scan/not-detected.nix")
     (modulesPath + "/profiles/qemu-guest.nix")
     ./admin.nix
+    ./rex-ssh.nix
   ];
   networking = {
     networkmanager.enable = true;

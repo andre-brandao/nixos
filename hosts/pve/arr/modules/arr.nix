@@ -1,0 +1,301 @@
+# The media apps, as pinned podman containers.
+#
+# All share the `arrflix` podman network under their old compose names, so the
+# connections saved inside the apps (sonarr -> gluetun:5656, prowlarr ->
+# sonarr:8989, seerr -> jellyfin:8096, ...) keep working unchanged.
+# Web UIs are published on 127.0.0.1 only and reached through traefik on the
+# tailnet; jellyfin and seerr are also published on the LAN.
+#
+# Update: bump a tag below, rebuild. Check release notes first for jellyfin and
+# seerr: their database migrations are one-way.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  root = "/srv/arr";
+  media = "/mnt/media";
+  assets = ../assets;
+  tz = config.time.timeZone;
+  network = "arrflix";
+
+  lsio = {
+    PUID = "1000";
+    PGID = "1000";
+    TZ = tz;
+  };
+
+  images = {
+    gluetun = "docker.io/qmcgaw/gluetun:v3.41.3";
+    qbittorrent = "lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492";
+    qui = "ghcr.io/autobrr/qui:v1.23.0";
+    prowlarr = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171";
+    sonarr = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls8";
+    radarr = "lscr.io/linuxserver/radarr:7.0.3.10918-ls330";
+    bazarr = "lscr.io/linuxserver/bazarr:v1.6.2-ls375";
+    jellyfin = "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62";
+    # Jellyseerr was renamed Seerr; it migrates the old jellyseerr config on first start.
+    seerr = "ghcr.io/seerr-team/seerr:v3.5.2";
+    unpackerr = "docker.io/golift/unpackerr:v1.1.0";
+  };
+
+  apps = [
+    "qbittorrent"
+    "qui"
+    "prowlarr"
+    "sonarr"
+    "radarr"
+    "bazarr"
+    "jellyfin"
+    "seerr"
+  ];
+
+  # Secrets -> one env file per container.
+  envFile = name: content: {
+    sops.templates."${name}.env" = {
+      inherit content;
+      restartUnits = [ "podman-${name}.service" ];
+    };
+  };
+  ph = config.sops.placeholder;
+in
+lib.mkMerge [
+  {
+    sops.secrets = lib.genAttrs [
+      "openvpn_user"
+      "openvpn_password"
+      "prowlarr_key"
+      "sonarr_key"
+      "radarr_key"
+      "bazarr_key"
+    ] (_: { });
+
+    systemd.tmpfiles.rules = map (a: "d ${root}/${a} 0755 1000 1000 -") apps;
+
+    virtualisation.oci-containers.backend = "podman";
+    virtualisation.oci-containers.containers = {
+      # ---- VPN: qbittorrent lives in this container's network namespace ----
+      gluetun = {
+        image = images.gluetun;
+        networks = [ network ];
+        capabilities.NET_ADMIN = true;
+        devices = [ "/dev/net/tun:/dev/net/tun" ];
+        ports = [
+          "127.0.0.1:8000:8000" # control API (homepage widget)
+          "127.0.0.1:5656:5656" # qbittorrent web UI
+        ];
+        environment = {
+          VPN_SERVICE_PROVIDER = "protonvpn";
+          SERVER_COUNTRIES = "Brazil";
+          TZ = tz;
+        };
+        environmentFiles = [ config.sops.templates."gluetun.env".path ];
+        # Started = healthy, so qbittorrent never runs without the tunnel.
+        podman.sdnotify = "healthy";
+      };
+
+      qbittorrent = {
+        image = images.qbittorrent;
+        dependsOn = [ "gluetun" ];
+        extraOptions = [ "--network=container:gluetun" ];
+        environment = lsio // {
+          WEBUI_PORT = "5656";
+          TORRENTING_PORT = "6881";
+        };
+        volumes = [
+          "${root}/qbittorrent:/config"
+          "${media}/downloads/completed:/data/completed"
+          "${media}/downloads/incomplete:/data/incomplete"
+        ];
+      };
+
+      qui = {
+        image = images.qui;
+        networks = [ network ];
+        ports = [ "127.0.0.1:7476:7476" ];
+        environment.QUI__BASE_URL = "/qui/";
+        volumes = [ "${root}/qui:/config" ];
+      };
+
+      # ---- *arr ----
+      prowlarr = {
+        image = images.prowlarr;
+        networks = [ network ];
+        ports = [ "127.0.0.1:9696:9696" ];
+        environment = lsio // {
+          PROWLARR__PORT = "9696";
+          PROWLARR__SERVER__URLBASE = "/prowlarr";
+          PROWLARR__LOG__LEVEL = "info";
+          PROWLARR__AUTH__AUTHENTICATION_REQUIRED = "false";
+        };
+        environmentFiles = [ config.sops.templates."prowlarr.env".path ];
+        volumes = [ "${root}/prowlarr:/config" ];
+      };
+
+      sonarr = {
+        image = images.sonarr;
+        networks = [ network ];
+        ports = [ "127.0.0.1:8989:8989" ];
+        environment = lsio // {
+          SONARR__PORT = "8989";
+          SONARR__SERVER__URLBASE = "/sonarr";
+          SONARR__LOG__LEVEL = "info";
+          SONARR__AUTH__AUTHENTICATION_REQUIRED = "false";
+        };
+        environmentFiles = [ config.sops.templates."sonarr.env".path ];
+        volumes = [
+          "${root}/sonarr:/config"
+          "${media}/downloads/completed:/data/completed"
+          "${media}/tvshows:/tvshows"
+        ];
+      };
+
+      radarr = {
+        image = images.radarr;
+        networks = [ network ];
+        ports = [ "127.0.0.1:7878:7878" ];
+        environment = lsio // {
+          RADARR__PORT = "7878";
+          RADARR__SERVER__URLBASE = "/radarr";
+          RADARR__LOG__LEVEL = "info";
+          RADARR__AUTH__AUTHENTICATION_REQUIRED = "false";
+        };
+        environmentFiles = [ config.sops.templates."radarr.env".path ];
+        volumes = [
+          "${root}/radarr:/config"
+          "${media}/downloads/completed:/data/completed"
+          "${media}/movies:/movies"
+        ];
+      };
+
+      bazarr = {
+        image = images.bazarr;
+        networks = [ network ];
+        ports = [ "127.0.0.1:6767:6767" ];
+        environment = lsio // {
+          BAZARR__PORT = "6767";
+          BAZARR__SERVER__URLBASE = "/bazarr";
+          BAZARR__LOG__LEVEL = "info";
+        };
+        environmentFiles = [ config.sops.templates."bazarr.env".path ];
+        volumes = [
+          "${root}/bazarr:/config"
+          "${media}/tvshows:/tvshows"
+          "${media}/movies:/movies"
+        ];
+      };
+
+      # ---- Jellyfin ("gaspar") + requests ----
+      jellyfin = {
+        image = images.jellyfin;
+        networks = [ network ];
+        ports = [
+          "8096:8096"
+          "7359:7359/udp" # client discovery
+          "1900:1900/udp" # DLNA
+        ];
+        environment = lsio;
+        volumes = [
+          "${root}/jellyfin:/config"
+          "${media}/tvshows:/data/tvshows"
+          "${media}/movies:/data/movies"
+          "${assets}/intro:/custom/intro:ro"
+          # The old banner overrides targeted hashed web asset names
+          # (banner-dark.31011bc0c5e6acb07879.png) that change every release,
+          # so they are not mounted. Use Dashboard > Branding instead.
+        ];
+      };
+
+      seerr = {
+        image = images.seerr;
+        networks = [ network ];
+        ports = [ "5055:5055" ];
+        extraOptions = [ "--init" ];
+        environment = {
+          TZ = tz;
+          PORT = "5055";
+          LOG_LEVEL = "info";
+        };
+        volumes = [
+          "${root}/seerr:/app/config"
+          "${assets}/img/banner-light.png:/app/public/logo_full.png:ro"
+          "${assets}/img/banner-light.svg:/app/public/logo_full.svg:ro"
+          "${assets}/img/icon-transparent.svg:/app/public/logo_stacked.svg:ro"
+        ];
+      };
+
+      unpackerr = {
+        image = images.unpackerr;
+        networks = [ network ];
+        user = "1000:1000";
+        environment = {
+          TZ = tz;
+          UN_INTERVAL = "2m";
+          UN_START_DELAY = "1m";
+          UN_RETRY_DELAY = "5m";
+          UN_MAX_RETRIES = "3";
+          UN_PARALLEL = "1";
+          UN_FILE_MODE = "0644";
+          UN_DIR_MODE = "0755";
+          UN_SONARR_0_URL = "http://sonarr:8989/sonarr";
+          UN_SONARR_0_PATHS_0 = "/tvshows";
+          UN_SONARR_0_PROTOCOLS = "torrent";
+          UN_SONARR_0_TIMEOUT = "10s";
+          UN_SONARR_0_DELETE_ORIG = "false";
+          UN_SONARR_0_DELETE_DELAY = "5m";
+          UN_RADARR_0_URL = "http://radarr:7878/radarr";
+          UN_RADARR_0_PATHS_0 = "/movies";
+          UN_RADARR_0_PROTOCOLS = "torrent";
+          UN_RADARR_0_TIMEOUT = "10s";
+          UN_RADARR_0_DELETE_ORIG = "false";
+          UN_RADARR_0_DELETE_DELAY = "5m";
+        };
+        environmentFiles = [ config.sops.templates."unpackerr.env".path ];
+        volumes = [
+          "${media}/tvshows:/tvshows"
+          "${media}/movies:/movies"
+          "${media}/downloads/completed:/data/completed"
+          "${media}/downloads/incomplete:/data/incomplete"
+        ];
+      };
+    };
+
+    # Every container waits for the shared network and the NFS media mount.
+    systemd.services =
+      lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "podman-${name}" {
+          after = [ "podman-network-arrflix.service" ];
+          requires = [ "podman-network-arrflix.service" ];
+          unitConfig.RequiresMountsFor = [ media ];
+        }
+      ) config.virtualisation.oci-containers.containers
+      // {
+        # The shared network (compose created it; oci-containers does not).
+        podman-network-arrflix = {
+          description = "podman network ${network}";
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${lib.getExe pkgs.podman} network create --ignore ${network}";
+          };
+        };
+      };
+  }
+
+  (envFile "gluetun" ''
+    OPENVPN_USER=${ph.openvpn_user}
+    OPENVPN_PASSWORD=${ph.openvpn_password}
+  '')
+  (envFile "prowlarr" "PROWLARR__AUTH__APIKEY=${ph.prowlarr_key}\n")
+  (envFile "sonarr" "SONARR__AUTH__APIKEY=${ph.sonarr_key}\n")
+  (envFile "radarr" "RADARR__AUTH__APIKEY=${ph.radarr_key}\n")
+  (envFile "bazarr" "BAZARR__AUTH__APIKEY=${ph.bazarr_key}\n")
+  (envFile "unpackerr" ''
+    UN_SONARR_0_API_KEY=${ph.sonarr_key}
+    UN_RADARR_0_API_KEY=${ph.radarr_key}
+  '')
+]
