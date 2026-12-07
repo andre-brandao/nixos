@@ -164,7 +164,7 @@ in
         // lib.mapAttrs' (sub: port: lib.nameValuePair "public-${sub}" (local port)) public
         // {
           qbittorrent = local 5656;
-          homepage = local config.services.homepage-dashboard.listenPort;
+          homepage = local 3000; # homepage container (modules/homepage.nix)
         };
     };
   };

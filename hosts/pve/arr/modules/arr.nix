@@ -211,9 +211,14 @@ lib.mkMerge [
           "${media}/tvshows:/data/tvshows"
           "${media}/movies:/data/movies"
           "${assets}/intro:/custom/intro:ro"
-          # The old banner overrides targeted hashed web asset names
-          # (banner-dark.31011bc0c5e6acb07879.png) that change every release,
-          # so they are not mounted. Use Dashboard > Branding instead.
+          # Logo: the web client loads these by content-hashed name (header logo
+          # = banner-light, via the main CSS). If an update changes an image, its
+          # name changes and the logo silently falls back to the default; find
+          # the new names with:
+          #   podman exec jellyfin ls /usr/share/jellyfin/web | grep -E 'banner|icon-transparent'
+          "${assets}/img/banner-light.png:/usr/share/jellyfin/web/banner-light.b113d4d1c6c07fcb73f0.png:ro"
+          "${assets}/img/banner-dark.png:/usr/share/jellyfin/web/banner-dark.31011bc0c5e6acb07879.png:ro"
+          "${assets}/img/icon-transparent.png:/usr/share/jellyfin/web/icon-transparent.baba78f2a106d9baee83.png:ro"
         ];
       };
 
