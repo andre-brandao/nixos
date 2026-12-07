@@ -33,6 +33,10 @@ let
     theme = "dark";
     color = "neutral";
     headerStyle = "boxedWidgets";
+    cardStyle = "hairline"; # thin borders instead of shadows
+    blockStyle = "refined"; # heavier stat values
+    font = "plexData"; # monospaced numbers, Manrope for text
+    bookmarksStyle = "icons";
     hideVersion = true;
     statusStyle = "dot";
     useEqualHeights = true;
@@ -45,17 +49,21 @@ let
     # groups share it.
     layout = [
       {
-        Upcoming = {
-          icon = "mdi-calendar-clock";
-          style = "row";
-          columns = 1;
-        };
-      }
-      {
-        Watch = {
-          icon = "mdi-play-circle";
+        # Two nested groups side by side: calendar | Jellyfin + Seerr
+        Now = {
+          header = false;
           style = "row";
           columns = 2;
+          Upcoming = {
+            icon = "mdi-calendar-clock";
+            style = "row";
+            columns = 1;
+          };
+          Watch = {
+            icon = "mdi-play-circle";
+            style = "row";
+            columns = 1;
+          };
         };
       }
       {
@@ -72,20 +80,9 @@ let
           columns = 3;
         };
       }
-      {
-        Dev = {
-          icon = "mdi-code-tags";
-          style = "row";
-          columns = 4;
-        };
-      }
-      {
-        Personal = {
-          icon = "mdi-account";
-          style = "row";
-          columns = 3;
-        };
-      }
+      # icon-only bookmark strips at the bottom
+      { Dev.icon = "mdi-code-tags"; }
+      { Personal.icon = "mdi-account"; }
     ];
   };
 
@@ -140,62 +137,66 @@ let
 
   services = [
     {
-      Upcoming = [
+      Now = [
         {
-          # Integrations reference the Sonarr/Radarr entries in "Library".
-          Releases.widget = {
-            type = "calendar";
-            view = "agenda";
-            maxEvents = 10;
-            previousDays = 3;
-            showTime = true;
-            integrations =
-              map
-                (t: {
-                  type = t;
-                  service_group = "Library";
-                  service_name = if t == "sonarr" then "Sonarr" else "Radarr";
-                  color = if t == "sonarr" then "sky" else "amber";
-                  params.unmonitored = true;
-                })
-                [
-                  "sonarr"
-                  "radarr"
-                ];
-          };
-        }
-      ];
-    }
-    {
-      Watch = [
-        {
-          Jellyfin = {
-            icon = "/images/icon-transparent.png";
-            href = "https://gaspar.cinelist.net";
-            description = "Gaspar Flix: stream movies & shows";
-            siteMonitor = local 8096;
-            widget = {
-              type = "jellyfin";
-              version = 2; # Jellyfin >= 12 (no /emby API prefix)
-              url = local 8096;
-              key = "{{HOMEPAGE_VAR_JELLYFIN_KEY}}";
-              enableBlocks = true;
-              enableNowPlaying = true;
-            };
-          };
+          Upcoming = [
+            {
+              # Integrations reference the Sonarr/Radarr entries in "Library".
+              Releases.widget = {
+                type = "calendar";
+                view = "agenda";
+                maxEvents = 8;
+                previousDays = 3;
+                showTime = true;
+                integrations =
+                  map
+                    (t: {
+                      type = t;
+                      service_group = "Library";
+                      service_name = if t == "sonarr" then "Sonarr" else "Radarr";
+                      color = if t == "sonarr" then "sky" else "amber";
+                      params.unmonitored = true;
+                    })
+                    [
+                      "sonarr"
+                      "radarr"
+                    ];
+              };
+            }
+          ];
         }
         {
-          Seerr = {
-            icon = "jellyseerr.png";
-            href = "https://request.cinelist.net";
-            description = "Request movies & shows";
-            siteMonitor = local 5055;
-            widget = {
-              type = "jellyseerr";
-              url = local 5055;
-              key = "{{HOMEPAGE_VAR_SEERR_KEY}}";
-            };
-          };
+          Watch = [
+            {
+              Jellyfin = {
+                icon = "/images/icon-transparent.png";
+                href = "https://gaspar.cinelist.net";
+                description = "Gaspar Flix: stream movies & shows";
+                siteMonitor = local 8096;
+                widget = {
+                  type = "jellyfin";
+                  version = 2; # Jellyfin >= 12 (no /emby API prefix)
+                  url = local 8096;
+                  key = "{{HOMEPAGE_VAR_JELLYFIN_KEY}}";
+                  enableBlocks = true;
+                  enableNowPlaying = false; # hides the "No Active Streams" row
+                };
+              };
+            }
+            {
+              Seerr = {
+                icon = "jellyseerr.png";
+                href = "https://request.cinelist.net";
+                description = "Request movies & shows";
+                siteMonitor = local 5055;
+                widget = {
+                  type = "jellyseerr";
+                  url = local 5055;
+                  key = "{{HOMEPAGE_VAR_SEERR_KEY}}";
+                };
+              };
+            }
+          ];
         }
       ];
     }
@@ -222,7 +223,7 @@ let
               type = "radarr";
               url = "${local 7878}/radarr";
               key = "{{HOMEPAGE_VAR_RADARR_KEY}}";
-              enableQueue = true;
+              enableQueue = false; # counts only; the queue list made the row tall
             };
           };
         }
@@ -247,6 +248,10 @@ let
               type = "prowlarr";
               url = "${local 9696}/prowlarr";
               key = "{{HOMEPAGE_VAR_PROWLARR_KEY}}";
+              fields = [
+                "numberOfGrabs"
+                "numberOfQueries"
+              ];
             };
           };
         }
@@ -268,7 +273,7 @@ let
             icon = "qui.png";
             href = url "qui/";
             description = "Torrent manager";
-            siteMonitor = local 7476;
+            siteMonitor = "${local 7476}/qui/"; # qui only answers under its base URL
           };
         }
         {
@@ -376,28 +381,25 @@ let
     }
   ];
 
-  # Dark background with a soft brand-red glow; glassy cards.
+  # Near-black with one soft brand-red glow at the top; card borders come from
+  # cardStyle = "hairline". Red group icons and hover accent.
   customCSS = ''
     html, body {
-      background-color: #0b0b0f !important;
-      background-image:
-        radial-gradient(60rem 40rem at 0% 0%, ${brand}33, transparent 60%),
-        radial-gradient(50rem 35rem at 100% 100%, ${brand}1f, transparent 60%),
-        radial-gradient(40rem 30rem at 100% 0%, #3b82f61a, transparent 60%) !important;
+      background-color: #09090b !important;
+      background-image: radial-gradient(80rem 40rem at 50% -12rem, ${brand}2e, transparent 70%) !important;
       background-attachment: fixed !important;
     }
-    .service-card, .information-widget-resources, .information-widget-search,
-    .information-widget-openmeteo, .information-widget-datetime {
-      background-color: rgb(255 255 255 / 0.04) !important;
-      border: 1px solid rgb(255 255 255 / 0.06);
-      backdrop-filter: blur(8px);
+    .service-card, .widget-container {
+      background-color: rgb(24 24 27 / 0.85) !important;
     }
-    .service-card:hover { border-color: ${brand}66; }
+    .service-card:hover { border-color: ${brand}80 !important; }
+    .service-group-icon { color: ${brand}; }
     .service-group-name { letter-spacing: 0.02em; }
     /* logo widget renders its icon in a 48x48 box; give the wide banner room */
     .information-widget-logo .resolved img {
       height: 3.5rem !important; width: auto !important; max-width: none !important;
     }
+    .information-widget-logo { background-color: transparent !important; box-shadow: none !important; }
   '';
 
   configDir = {
