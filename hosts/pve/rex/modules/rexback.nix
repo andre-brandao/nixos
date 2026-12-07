@@ -1,6 +1,6 @@
 # A second, shared Rex server for browser clients (the Backstage plugin).
 #
-# Why: in rex 0.1.0-preview.25 only `rex server` accepts
+# Why: as of rex 1.0.1 (checked 2026-12-07) only `rex server` accepts
 # `--websocket-origin-pattern`. The login server (rex.<tailnet>.ts.net:7297)
 # has no such option, so browser pages are refused there. This server runs
 # beside it as one account (`dev` by default), trusts every tailnet-identified

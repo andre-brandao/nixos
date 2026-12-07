@@ -9,7 +9,11 @@
 }:
 {
 
-  imports = (
+  imports = [
+    # Rex terminal multiplexer: `rex` CLI + personal server (below).
+    inputs.rex.homeManagerModules.default
+  ]
+  ++ (
     map lib.custom.relativeToHomeModules [
       "style.nix"
 
@@ -28,8 +32,26 @@
     ]
   );
 
+  # Personal Rex server as a systemd user service (`journalctl --user -u rex`).
+  # home-manager switch never restarts it: after a rex bump,
+  # `systemctl --user restart rex` when ready (ends sessions).
+  services.rex.enable = true;
+  # Start with the niri session, not at login: rex's shells (Little Arms)
+  # inherit the server's environment, and at login it has no
+  # WAYLAND_DISPLAY/DISPLAY yet, so GUI apps launched from them never show.
+  systemd.user.services.rex = {
+    Unit.After = [ "graphical-session.target" ];
+    Install.WantedBy = lib.mkForce [ "graphical-session.target" ];
+  };
+
   programs = {
     chromium.enable = true;
+    # Managed ~/.ssh/config, so Rex can add its ssh guard (no TERM=xterm-rex
+    # sent to hosts without that terminfo).
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+    };
     home-manager = {
       enable = true;
       # backupFileExtension = "backup";
@@ -71,6 +93,7 @@
     # kdenlive
     # ---- DEV UTILS ---- #
     unstable.ghostty
+    inputs.little-arms.packages.${pkgs.stdenv.hostPlatform.system}.default # Rex client (Alt+X)
     unstable.zed-editor
     # unstable.jetbrains.idea
     unstable.affine

@@ -154,7 +154,10 @@
     # Rex terminal multiplexer (prebuilt binary). Bumping it restarts the
     # shared server on pve-rex and kills sessions — update deliberately:
     #   nix flake update rex
-    rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+    # Little Arms: native Qt/Ghostty client for Rex. Own nixpkgs (unstable):
+    # its libghostty-vt build needs zig_0_17.
+    little-arms.url = "github:andre-brandao/little-arms/nix-flake";
 
 
     shell = {
