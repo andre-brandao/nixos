@@ -6,6 +6,14 @@
 # Web UIs are published on 127.0.0.1 only and reached through traefik on the
 # tailnet; jellyfin and seerr are also published on the LAN.
 #
+# Paths (TRaSH layout): sonarr/radarr see the whole share as /media, so
+# imports from /media/downloads/completed are hardlinks and the recycle bin
+# (/media/.recycle) is a rename. qbittorrent keeps its own view
+# (/data/completed); sonarr/radarr translate it with a remote path mapping
+# (gluetun /data/completed/ -> /media/downloads/completed/) set in the apps.
+# Root folders: /media/movies, /media/tvshows, /media/anime (anime series;
+# jellyfin "Anime" library on /data/anime).
+#
 # Update: bump a tag below, rebuild. Check release notes first for jellyfin and
 # seerr: their database migrations are one-way.
 {
@@ -89,6 +97,14 @@ lib.mkMerge [
         environment = {
           VPN_SERVICE_PROVIDER = "protonvpn";
           SERVER_COUNTRIES = "Brazil";
+          # ProtonVPN NAT-PMP port forwarding (needs the +pmp username suffix,
+          # added in the gluetun.env template). Only P2P servers are picked,
+          # and each forwarded port is pushed into qbittorrent through its
+          # API (localhost auth bypass is on in qBittorrent.conf).
+          VPN_PORT_FORWARDING = "on";
+          VPN_PORT_FORWARDING_PROVIDER = "protonvpn";
+          PORT_FORWARD_ONLY = "on";
+          VPN_PORT_FORWARDING_UP_COMMAND = ''/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORT}}}" http://127.0.0.1:5656/api/v2/app/setPreferences 2>&1' '';
           TZ = tz;
         };
         environmentFiles = [ config.sops.templates."gluetun.env".path ];
@@ -156,8 +172,7 @@ lib.mkMerge [
         environmentFiles = [ config.sops.templates."sonarr.env".path ];
         volumes = [
           "${root}/sonarr:/config"
-          "${media}/downloads/completed:/data/completed"
-          "${media}/tvshows:/tvshows"
+          "${media}:/media" # one mount: hardlinked imports, instant recycle bin
         ];
       };
 
@@ -174,8 +189,7 @@ lib.mkMerge [
         environmentFiles = [ config.sops.templates."radarr.env".path ];
         volumes = [
           "${root}/radarr:/config"
-          "${media}/downloads/completed:/data/completed"
-          "${media}/movies:/movies"
+          "${media}:/media" # one mount: hardlinked imports, instant recycle bin
         ];
       };
 
@@ -191,8 +205,10 @@ lib.mkMerge [
         environmentFiles = [ config.sops.templates."bazarr.env".path ];
         volumes = [
           "${root}/bazarr:/config"
-          "${media}/tvshows:/tvshows"
-          "${media}/movies:/movies"
+          # same paths sonarr/radarr report, so no bazarr path mappings
+          "${media}/tvshows:/media/tvshows"
+          "${media}/anime:/media/anime"
+          "${media}/movies:/media/movies"
         ];
       };
 
@@ -209,6 +225,7 @@ lib.mkMerge [
         volumes = [
           "${root}/jellyfin:/config"
           "${media}/tvshows:/data/tvshows"
+          "${media}/anime:/data/anime"
           "${media}/movies:/data/movies"
           "${assets}/intro:/custom/intro:ro"
           # Logo: the web client loads these by content-hashed name (header logo
@@ -254,13 +271,13 @@ lib.mkMerge [
           UN_FILE_MODE = "0644";
           UN_DIR_MODE = "0755";
           UN_SONARR_0_URL = "http://sonarr:8989/sonarr";
-          UN_SONARR_0_PATHS_0 = "/tvshows";
+          UN_SONARR_0_PATHS_0 = "/data/completed"; # qbittorrent's paths
           UN_SONARR_0_PROTOCOLS = "torrent";
           UN_SONARR_0_TIMEOUT = "10s";
           UN_SONARR_0_DELETE_ORIG = "false";
           UN_SONARR_0_DELETE_DELAY = "5m";
           UN_RADARR_0_URL = "http://radarr:7878/radarr";
-          UN_RADARR_0_PATHS_0 = "/movies";
+          UN_RADARR_0_PATHS_0 = "/data/completed";
           UN_RADARR_0_PROTOCOLS = "torrent";
           UN_RADARR_0_TIMEOUT = "10s";
           UN_RADARR_0_DELETE_ORIG = "false";
@@ -268,8 +285,6 @@ lib.mkMerge [
         };
         environmentFiles = [ config.sops.templates."unpackerr.env".path ];
         volumes = [
-          "${media}/tvshows:/tvshows"
-          "${media}/movies:/movies"
           "${media}/downloads/completed:/data/completed"
           "${media}/downloads/incomplete:/data/incomplete"
         ];
@@ -301,7 +316,7 @@ lib.mkMerge [
   }
 
   (envFile "gluetun" ''
-    OPENVPN_USER=${ph.openvpn_user}
+    OPENVPN_USER=${ph.openvpn_user}+pmp
     OPENVPN_PASSWORD=${ph.openvpn_password}
   '')
   (envFile "prowlarr" "PROWLARR__AUTH__APIKEY=${ph.prowlarr_key}\n")
