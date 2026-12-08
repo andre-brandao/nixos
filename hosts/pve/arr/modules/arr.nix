@@ -38,7 +38,7 @@ let
   images = {
     gluetun = "docker.io/qmcgaw/gluetun:v3.41.3";
     qbittorrent = "lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492";
-    qui = "ghcr.io/autobrr/qui:v1.23.0";
+    qui = "ghcr.io/autobrr/qui:v1.37.0"; # DB is past v1.23 schema: never pin older than the data
     prowlarr = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171";
     sonarr = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls8";
     radarr = "lscr.io/linuxserver/radarr:7.0.3.10918-ls330";
@@ -105,6 +105,12 @@ lib.mkMerge [
           VPN_PORT_FORWARDING_PROVIDER = "protonvpn";
           PORT_FORWARD_ONLY = "on";
           VPN_PORT_FORWARDING_UP_COMMAND = ''/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORT}}}" http://127.0.0.1:5656/api/v2/app/setPreferences 2>&1' '';
+          # HTTP proxy through the tunnel for other containers (prowlarr's
+          # indexer proxy: http://gluetun:8888). Not published on the host;
+          # only reachable on the arrflix podman network.
+          HTTPPROXY = "on";
+          HTTPPROXY_LISTENING_ADDRESS = ":8888";
+          HTTPPROXY_STEALTH = "on"; # don't add Via/X-Forwarded-For headers
           TZ = tz;
         };
         environmentFiles = [ config.sops.templates."gluetun.env".path ];
