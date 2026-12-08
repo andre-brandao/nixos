@@ -50,6 +50,7 @@ let
     cloudflared = gnet 17457 6 "sha256-d7MstCOpekh1vsuVqk+kRqUxOavyYTK6bjAtplQajuU=";
 
     overview = nixDashboard "overview"; # the home page
+    hosts = nixDashboard "hosts";
     media = nixDashboard "media";
     minecraft = nixDashboard "minecraft";
   };

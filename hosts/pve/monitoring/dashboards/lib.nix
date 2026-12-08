@@ -191,6 +191,115 @@ rec {
     ];
   };
 
+  # Dial for a 0..1 ratio (shown as %): green < 70% < orange < 85% < red.
+  gauge = title: gridPos: expr: {
+    type = "gauge";
+    inherit title gridPos;
+    datasource = ds;
+    targets = targets [ (q expr "") ];
+    options.reduceOptions.calcs = [ "lastNotNull" ];
+    fieldConfig.defaults = {
+      unit = "percentunit";
+      min = 0;
+      max = 1;
+      thresholds = {
+        mode = "absolute";
+        steps = loadSteps;
+      };
+    };
+  };
+
+  # Ratio colours (0..1): green, orange from 70%, red from 85%.
+  loadSteps = [
+    { color = "green"; value = null; }
+    { color = "orange"; value = 0.7; }
+    { color = "red"; value = 0.85; }
+  ];
+
+  # ---- joined table: one row per `key`, one column per query ----
+  #
+  #   summaryTable {
+  #     title = "Hosts"; gridPos = pos 0 0 24 8; key = "instance";
+  #     labels = "count by (instance) (node_uname_info)";  # rows (+ label columns)
+  #     rename = { instance = "Host"; };
+  #     columns = [ (column "Cores" "count by (instance) (...)") (column ... // { unit = "bytes"; }) ];
+  #   }
+  #
+  # Each column query must return one series per key (use `... by (key)`).
+  # Column options: unit, steps (coloured text, e.g. loadSteps), mappings.
+  column = name: expr: { inherit name expr; };
+
+  summaryTable = { title, gridPos, key, labels, columns, rename ? { } }: {
+    type = "table";
+    inherit title gridPos;
+    datasource = ds;
+    targets = map (c: {
+      datasource = ds;
+      inherit (c) expr;
+      refId = c.name; # the column is called "Value #<refId>" before renaming
+      instant = true;
+      range = false;
+      format = "table";
+    }) ([ { name = "labels"; expr = labels; } ] ++ columns);
+    transformations = [
+      {
+        id = "joinByField";
+        options = {
+          byField = key;
+          mode = "outer";
+        };
+      }
+      {
+        id = "organize";
+        options = {
+          excludeByName = { "Value #labels" = true; };
+          renameByName = rename // builtins.listToAttrs (map (c: lib.nameValuePair "Value #${c.name}" c.name) columns);
+        };
+      }
+      {
+        # one "Time N" column per query; none of them is useful here
+        id = "filterFieldsByName";
+        options.exclude.pattern = "^Time";
+      }
+    ];
+    options = {
+      showHeader = true;
+      cellHeight = "sm";
+    };
+    fieldConfig.overrides = map (c: {
+      matcher = {
+        id = "byName";
+        options = c.name;
+      };
+      properties =
+        lib.optional (c ? unit) { id = "unit"; value = c.unit; }
+        ++ lib.optional (c ? mappings) { id = "mappings"; value = c.mappings; }
+        ++ lib.optional (c ? steps) {
+          id = "thresholds";
+          value = {
+            mode = "absolute";
+            inherit (c) steps;
+          };
+        }
+        # coloured text for anything with colours (steps or mapped values)
+        ++ lib.optional (c ? steps || c ? mappings) {
+          id = "custom.cellOptions";
+          value.type = "color-text";
+        };
+    }) columns;
+  };
+
+  # 1 = running (green), 0 = stopped (red), as coloured text in a table
+  runningMappings = [
+    {
+      type = "value";
+      options = {
+        "0" = { text = "stopped"; color = "red"; };
+        "1" = { text = "running"; color = "green"; };
+      };
+    }
+  ];
+
   # ---- click-through links ----
 
   # A link on a panel (stat: shown when you click its value).
