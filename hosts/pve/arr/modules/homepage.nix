@@ -18,6 +18,7 @@ let
   port = 3000;
 
   tailnet = "arr.fable-company.ts.net";
+  truenas = "192.168.0.250";
   url = path: "https://${tailnet}/${path}";
   local = p: "http://127.0.0.1:${toString p}";
   ph = config.sops.placeholder;
@@ -80,7 +81,15 @@ let
           columns = 3;
         };
       }
+      {
+        Infrastructure = {
+          icon = "mdi-server-network";
+          style = "row";
+          columns = 4;
+        };
+      }
       # icon-only bookmark strips at the bottom
+      { Tools.icon = "mdi-toolbox"; }
       { Dev.icon = "mdi-code-tags"; }
       { Personal.icon = "mdi-account"; }
     ];
@@ -185,12 +194,12 @@ let
             }
             {
               Seerr = {
-                icon = "jellyseerr.png";
+                icon = "seerr.png";
                 href = "https://request.cinelist.net";
                 description = "Request movies & shows";
                 siteMonitor = local 5055;
                 widget = {
-                  type = "jellyseerr";
+                  type = "seerr";
                   url = local 5055;
                   key = "{{HOMEPAGE_VAR_SEERR_KEY}}";
                 };
@@ -288,9 +297,111 @@ let
         }
       ];
     }
+    {
+      # Cloudflare token: terraform (hosts/pve/arr/terraform/cloudflare.tf).
+      # Proxmox token: homepage@pve (PVEAuditor on /), made once with pveum.
+      Infrastructure = [
+        {
+          Proxmox = {
+            icon = "proxmox.png";
+            href = "https://pve.fable-company.ts.net:8006";
+            description = "Hypervisor";
+            widget = {
+              type = "proxmox";
+              url = "https://pve.fable-company.ts.net:8006";
+              username = "{{HOMEPAGE_VAR_PVE_TOKEN_ID}}";
+              password = "{{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}";
+              node = "pve";
+            };
+          };
+        }
+        {
+          TrueNAS = {
+            icon = "truenas.png";
+            href = "https://${truenas}";
+            description = "Media storage (NFS)";
+            widget = {
+              type = "truenas";
+              version = 2; # TrueNAS >= 25.04 (websocket API)
+              url = "https://${truenas}";
+              key = "{{HOMEPAGE_VAR_TRUENAS_KEY}}";
+              enablePools = true;
+            };
+          };
+        }
+        {
+          Traefik = {
+            icon = "traefik.png";
+            href = url "traefik/dashboard/";
+            description = "Reverse proxy";
+            widget = {
+              type = "traefik";
+              # API lives under the dashboard's basePath
+              url = url "traefik";
+            };
+          };
+        }
+        {
+          "Cloudflare Tunnel" = {
+            icon = "cloudflare.png";
+            description = "gaspar / request → arr";
+            widget = {
+              type = "cloudflared";
+              accountid = "{{HOMEPAGE_VAR_CF_ACCOUNT_ID}}";
+              tunnelid = "{{HOMEPAGE_VAR_CF_TUNNEL_ID}}";
+              key = "{{HOMEPAGE_VAR_CF_TOKEN}}";
+            };
+          };
+        }
+      ];
+    }
   ];
 
   bookmarks = [
+    {
+      Tools = [
+        {
+          Cloudflare = [
+            {
+              icon = "si-cloudflare";
+              href = "https://dash.cloudflare.com/";
+            }
+          ];
+        }
+        {
+          Backstage = [
+            {
+              icon = "si-backstage";
+              href = "https://backstage.developing.company/";
+            }
+          ];
+        }
+        {
+          Rybbit = [
+            {
+              icon = "rybbit.png";
+              href = "https://a.developing.company/";
+            }
+          ];
+        }
+        {
+          "LLM Gateway" = [
+            {
+              icon = "mdi-robot-outline";
+              href = "https://llm.developing.company/";
+            }
+          ];
+        }
+        {
+          Claude = [
+            {
+              icon = "si-claude";
+              href = "https://claude.ai/new";
+            }
+          ];
+        }
+      ];
+    }
     {
       Dev = [
         {
@@ -419,6 +530,13 @@ in
     jellyfin_key = { };
     jellyseerr_key = { };
     qbit_password = { };
+    truenas_key = { };
+    # written by terraform (secrets.tf)
+    cf_homepage_token = { };
+    cf_account_id = { };
+    cf_tunnel_id = { };
+    pve_homepage_token_id = { };
+    pve_homepage_token_secret = { };
   };
   sops.templates."homepage.env" = {
     restartUnits = [ "podman-homepage.service" ];
@@ -430,6 +548,12 @@ in
       HOMEPAGE_VAR_JELLYFIN_KEY=${ph.jellyfin_key}
       HOMEPAGE_VAR_SEERR_KEY=${ph.jellyseerr_key}
       HOMEPAGE_VAR_QBIT_PASSWORD=${ph.qbit_password}
+      HOMEPAGE_VAR_TRUENAS_KEY=${ph.truenas_key}
+      HOMEPAGE_VAR_CF_TOKEN=${ph.cf_homepage_token}
+      HOMEPAGE_VAR_CF_ACCOUNT_ID=${ph.cf_account_id}
+      HOMEPAGE_VAR_CF_TUNNEL_ID=${ph.cf_tunnel_id}
+      HOMEPAGE_VAR_PVE_TOKEN_ID=${ph.pve_homepage_token_id}
+      HOMEPAGE_VAR_PVE_TOKEN_SECRET=${ph.pve_homepage_token_secret}
     '';
   };
 

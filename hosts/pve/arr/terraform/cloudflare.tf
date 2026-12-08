@@ -2,12 +2,9 @@
 #   - tunnel `arr` (remotely managed): one catch-all rule -> traefik
 #   - one proxied CNAME per name in ../public-hosts.json -> the tunnel
 #   - a scoped DNS-edit token for traefik's cloudflare DNS-01 certificates
+#   - a read-only tunnel-status token for the homepage cloudflared widget
 #
-# The tunnel token and DNS token are written into ../secrets.yaml (sops) by
-# terraform_data.sync_secrets whenever they change. The system build runs at
-# plan time, before that, so after a token change apply twice:
-#   tofu apply -target=terraform_data.sync_secrets   # cloudflare + secrets.yaml
-#   tofu apply                                       # build + deploy arr with them
+# Tokens reach ../secrets.yaml through secrets.tf.
 #
 # The zone itself is added in the dashboard (it already exists, so it is read
 # here, not managed).
@@ -105,23 +102,27 @@ resource "cloudflare_account_token" "traefik" {
   }]
 }
 
-# ---- Tokens -> ../secrets.yaml ---------------------------------------------
+# ---- Read-only token for the homepage cloudflared widget -------------------
 
-resource "terraform_data" "sync_secrets" {
-  # re-run when either token changes (hashes, so nothing secret in the plan)
-  triggers_replace = [
-    sha256(data.cloudflare_zero_trust_tunnel_cloudflared_token.arr.token),
-    sha256(cloudflare_account_token.traefik.value),
-  ]
+data "cloudflare_account_api_token_permission_groups_list" "tunnel_read" {
+  account_id = local.account_id
+  name       = "Cloudflare Tunnel Read"
+  scope      = "com.cloudflare.api.account"
+}
 
-  # Values passed directly: mid-apply, `tofu output` would still read old state.
-  provisioner "local-exec" {
-    command = "${path.module}/sync-secrets.sh"
-    environment = {
-      CF_TUNNEL_TOKEN = data.cloudflare_zero_trust_tunnel_cloudflared_token.arr.token
-      CF_API_TOKEN    = cloudflare_account_token.traefik.value
-    }
-  }
+resource "cloudflare_account_token" "homepage" {
+  account_id = local.account_id
+  name       = "arr homepage tunnel status (read-only)"
+
+  policies = [{
+    effect = "allow"
+    permission_groups = [
+      { id = data.cloudflare_account_api_token_permission_groups_list.tunnel_read.result[0].id },
+    ]
+    resources = jsonencode({
+      "com.cloudflare.api.account.${local.account_id}" = "*"
+    })
+  }]
 }
 
 # ---- Outputs ---------------------------------------------------------------
@@ -133,14 +134,4 @@ output "tunnel_id" {
 output "nameservers" {
   description = "Set these at the registrar to activate the zone on this account."
   value       = data.cloudflare_zone.this.name_servers
-}
-
-output "tunnel_token" {
-  value     = data.cloudflare_zero_trust_tunnel_cloudflared_token.arr.token
-  sensitive = true
-}
-
-output "dns_api_token" {
-  value     = cloudflare_account_token.traefik.value
-  sensitive = true
 }
