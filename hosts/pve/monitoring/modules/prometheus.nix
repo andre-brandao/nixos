@@ -30,6 +30,31 @@ let
     exportarr-radarr = [ (t "arr" 9708) ];
     exportarr-prowlarr = [ (t "arr" 9709) ];
     exportarr-bazarr = [ (t "arr" 9710) ];
+    jellyfin = [ (t "arr" 8096) ]; # built-in /metrics (arr.nix)
+    qbittorrent = [ (t "arr" 8090) ]; # qbittorrent-exporter (arr metrics.nix)
+  };
+
+  # json_exporter on arr (metrics.nix) reads gluetun's control API on arr's
+  # localhost; one job per module. A failed probe = up == 0 = VPN API down.
+  gluetunProbe = job: module: path: {
+    job_name = job;
+    metrics_path = "/probe";
+    params.module = [ module ];
+    static_configs = [ { targets = [ "http://127.0.0.1:8000${path}" ]; } ];
+    relabel_configs = [
+      {
+        source_labels = [ "__address__" ];
+        target_label = "__param_target";
+      }
+      {
+        target_label = "__address__";
+        replacement = t "arr" 7979;
+      }
+      {
+        target_label = "instance";
+        replacement = "arr";
+      }
+    ];
   };
 in
 {
@@ -53,6 +78,8 @@ in
         ];
       }) (builtins.attrNames targets)
       ++ [
+        (gluetunProbe "gluetun-ip" "publicip" "/v1/publicip/ip")
+        (gluetunProbe "gluetun-port" "portforward" "/v1/portforward")
         {
           job_name = "prometheus";
           static_configs = [ { targets = [ "127.0.0.1:9090" ]; } ];

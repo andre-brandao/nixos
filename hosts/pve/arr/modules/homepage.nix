@@ -20,6 +20,7 @@ let
 
   tailnet = "arr.fable-company.ts.net";
   truenas = "192.168.0.250";
+  prometheus = "http://monitoring.fable-company.ts.net:9090";
   url = path: "https://${tailnet}/${path}";
   local = p: "http://127.0.0.1:${toString p}";
   ph = config.sops.placeholder;
@@ -386,10 +387,37 @@ let
           Grafana = {
             icon = "grafana.png";
             href = "http://monitoring.fable-company.ts.net:3000";
-            description = "Metrics";
+            description = "Dashboards · alerts go to Discord";
+            # live numbers from Prometheus (the same queries as Grafana's overview)
             widget = {
-              type = "prometheus"; # targets up / down
-              url = "http://monitoring.fable-company.ts.net:9090";
+              type = "prometheusmetric";
+              url = prometheus;
+              refreshInterval = 60000;
+              metrics = [
+                {
+                  label = "Alerts firing";
+                  query = ''count(ALERTS{alertstate="firing"}) or vector(0)'';
+                }
+                {
+                  label = "*arr issues";
+                  query = ''count({__name__=~"(sonarr|radarr|prowlarr|bazarr)_system_health_issues"} > 0) or vector(0)'';
+                }
+                {
+                  label = "Download queue";
+                  query = ''sum({__name__=~"(sonarr|radarr)_queue_total"}) or vector(0)'';
+                }
+              ];
+            };
+          };
+        }
+        {
+          Prometheus = {
+            icon = "prometheus.png";
+            href = prometheus;
+            description = "Metrics store · scrape targets";
+            widget = {
+              type = "prometheus"; # targets up / down / total
+              url = prometheus;
             };
           };
         }
@@ -528,7 +556,7 @@ in
 {
   sops.secrets = {
     jellyfin_key = { };
-    jellyseerr_key = { };
+    seerr_key = { };
     qbit_password = { };
     truenas_key = { };
     # written by terraform (secrets.tf)
@@ -546,7 +574,7 @@ in
       HOMEPAGE_VAR_RADARR_KEY=${ph.radarr_key}
       HOMEPAGE_VAR_BAZARR_KEY=${ph.bazarr_key}
       HOMEPAGE_VAR_JELLYFIN_KEY=${ph.jellyfin_key}
-      HOMEPAGE_VAR_SEERR_KEY=${ph.jellyseerr_key}
+      HOMEPAGE_VAR_SEERR_KEY=${ph.seerr_key}
       HOMEPAGE_VAR_QBIT_PASSWORD=${ph.qbit_password}
       HOMEPAGE_VAR_TRUENAS_KEY=${ph.truenas_key}
       HOMEPAGE_VAR_CF_TOKEN=${ph.cf_homepage_token}

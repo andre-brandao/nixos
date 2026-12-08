@@ -13,6 +13,8 @@
 # http://jellyfin:8096 + any valid Jellyfin key (it is checked against
 # Jellyfin). From then on the env values win over what was entered.
 #
+# Health checks: health.nix, with the other containers.
+#
 # Update: bump jellystat freely. Postgres majors need a dump/restore to
 # upgrade: bump the minor only.
 { config, ... }:

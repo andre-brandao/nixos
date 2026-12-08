@@ -71,6 +71,18 @@ let
 in
 lib.mkMerge [
   {
+    # Jellyfin's Prometheus /metrics (scraped by the monitoring VM). Only a
+    # system.xml setting, no env var: flip it before each start. Kept off the
+    # public gaspar.cinelist.net router in traefik.nix.
+    systemd.services.podman-jellyfin.preStart = ''
+      f=${root}/jellyfin/system.xml
+      if [ -f "$f" ]; then
+        ${lib.getExe pkgs.gnused} -i 's|<EnableMetrics>false</EnableMetrics>|<EnableMetrics>true</EnableMetrics>|' "$f"
+      fi
+    '';
+  }
+
+  {
     sops.secrets = lib.genAttrs [
       "openvpn_user"
       "openvpn_password"

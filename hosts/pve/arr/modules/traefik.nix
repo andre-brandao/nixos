@@ -152,7 +152,8 @@ in
         // lib.mapAttrs' (
           sub: _:
           lib.nameValuePair "public-${sub}" {
-            rule = "Host(`${sub}.${domain}`)";
+            # /metrics: jellyfin's Prometheus endpoint stays private (404 here)
+            rule = "Host(`${sub}.${domain}`) && !PathPrefix(`/metrics`)";
             entryPoints = [ "websecure-external" ];
             service = "public-${sub}";
             tls = { }; # cert from the entrypoint

@@ -1,6 +1,6 @@
 # Grafana home page: one-screen homelab overview, built here in Nix.
 # Details live in the provisioned dashboards (grafana.nix): Node Exporter
-# Full, Proxmox, Traefik, Cloudflare Tunnels.
+# Full, Proxmox, Traefik, Cloudflare Tunnels, Media (*arr), qBittorrent.
 { pkgs, ... }:
 let
   ds = {
@@ -131,6 +131,23 @@ let
       (graph "Traefik requests (arr)" (pos 8 20 16 8)
         "sum by (service) (rate(traefik_service_requests_total[5m]))"
         "{{service}}" "reqps")
+
+      # ---- media stack (arr): exportarr, gluetun, qbittorrent, jellyfin ----
+      (stat "Firing alerts" (pos 0 28 6 4) ''count(ALERTS{alertstate="firing"}) or vector(0)'' green0red1)
+      (stat "*arr health issues" (pos 6 28 6 4)
+        ''count({__name__=~"(sonarr|radarr|prowlarr|bazarr)_system_health_issues"} > 0) or vector(0)''
+        green0red1)
+      (stat "Download queue" (pos 12 28 6 4)
+        ''sum({__name__=~"(sonarr|radarr)_queue_total"}) or vector(0)''
+        [ { color = "blue"; value = null; } ])
+      (stat "VPN forwarded port" (pos 18 28 6 4) "max(gluetun_forwarded_port) or vector(0)" red0green1)
+
+      (graph "qBittorrent speed" (pos 0 32 12 8)
+        ''label_replace(qbittorrent_global_download_speed_bytes, "dir", "down", "", "") or label_replace(qbittorrent_global_upload_speed_bytes, "dir", "up", "", "")''
+        "{{dir}}" "Bps")
+      (graph "Jellyfin memory" (pos 12 32 12 8)
+        ''process_working_set_bytes{job="jellyfin"}''
+        "jellyfin" "bytes")
     ];
   };
 in

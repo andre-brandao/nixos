@@ -9,7 +9,7 @@ let
   nix-minecraft = import (
     builtins.fetchTarball {
       url = "https://github.com/Infinidoge/nix-minecraft/archive/master.tar.gz";
-      sha256 = "sha256:0572fk6ajicnfflg9ynppnq2hzsbqzm9x2xmijizkag0cs4zxr47";
+      sha256 = "sha256:0h36dn6czgvz4f1jjr0x4qamz5qsczkc9x8kqr4iah6bi9ns593n";
     }
   );
 in

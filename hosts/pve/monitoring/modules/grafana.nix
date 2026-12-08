@@ -32,6 +32,11 @@ let
 
   dashboards = {
     inherit exportarr;
+    # qbittorrent-exporter's own dashboard, pinned to the exporter on arr
+    qbittorrent = pkgs.fetchurl {
+      url = "https://raw.githubusercontent.com/martabal/qbittorrent-exporter/v2.0.4/grafana/dashboard.json";
+      hash = "sha256-ELWjOWkf7U1JLVk/FQpQV0TYGWWPzSQqVJJUG/NAm+o=";
+    };
     node-exporter-full = gnet 1860 46 "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
     proxmox = gnet 10347 5 "sha256-rHtSUxuvD9ZWO4QZdC2AtzhDmtXbaBmqLLt7EcaFjv8=";
     traefik = gnet 17346 9 "sha256-OtMp0nNxIPMvZ6qwg/JFtVTqXE7IN4/u5xlu9ruffak=";
