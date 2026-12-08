@@ -167,7 +167,12 @@
     };
 
     # devenv.url = "github:cachix/devenv";
-    # nix-minecraft.url = "github:Infinidoge/nix-minecraft";
+    # Minecraft servers (mine VM). New MC versions/fabric loaders land here:
+    #   nix flake update nix-minecraft
+    nix-minecraft = {
+      url = "github:Infinidoge/nix-minecraft";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # nixos-wsl.url = "github:nix-community/NixOS-WSL/release-26.05";
     # dagger = {
     #   url = "github:dagger/nix";
