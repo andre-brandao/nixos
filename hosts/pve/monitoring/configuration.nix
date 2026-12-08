@@ -1,44 +1,34 @@
+# monitoring — Prometheus + Grafana for the homelab and dev/test machines.
+#
+#   Grafana     http://monitoring:3000      (tailnet only)
+#   Prometheus  http://monitoring:9090
+#   Targets     modules/prometheus.nix, or JSON files for quick dev/test targets
+#
+# Install: cd hosts/pve/monitoring/terraform && tofu init && tofu apply
+#          then on the VM: sudo tailscale up
+# Deploy:  nixos-rebuild switch --flake .#pve-monitoring --target-host andre@monitoring --sudo
 {
   pkgs,
   lib,
-  inputs,
-  outputs,
-  settings,
   ...
 }:
-
 {
-  imports = [
-    ../../modules/nixos/pve-vm.nix
-    ../../modules/nixos/nix.nix
-    ../../modules/nixos/style.nix
-    ./containers/git.nix
-    ./containers/traefik.nix
-    ./containers/podman.nix
-    ./disko.nix
-    ./sops.nix
-  ];
-  environment.systemPackages = [
-    pkgs.helix
-  ];
+  imports =
+    map lib.custom.relativeToNixOSModules [
+      "pve-vm.nix"
+      "nix.nix"
+    ]
+    ++ lib.custom.scanPaths ./modules;
 
   networking.hostName = "monitoring";
+  time.timeZone = "America/Sao_Paulo";
 
-  home-manager = {
-    useUserPackages = true;
-    useGlobalPkgs = true;
-    users.${settings.username} = ./home.nix;
-    backupFileExtension = "backup";
-    extraSpecialArgs = {
-      # inherit pkgs-unstable;
-      inherit inputs outputs;
-      inherit settings;
-    };
-  };
-  users.defaultUserShell = pkgs.zsh;
-  programs.zsh.enable = true;
-  environment.shells = with pkgs; [ zsh ];
-  environment.pathsToLink = [ "/share/zsh" ];
+  environment.systemPackages = with pkgs; [
+    vim
+    git
+    htop
+    helix
+  ];
 
   services = {
     tailscale.enable = true;
@@ -48,5 +38,7 @@
     };
   };
 
-  system.stateVersion = "25.11";
+  zramSwap.enable = true;
+
+  system.stateVersion = "26.05";
 }

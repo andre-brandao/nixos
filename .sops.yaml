@@ -9,6 +9,12 @@ creation_rules:
       - age:
           - *primary
           - age1mn90qsh3drcympsgq2l5v5u0zfuqcvtc0w23ncj2aqjdswvr4d4szejx2n # host:arr
+  # host:monitoring
+  - path_regex: hosts/pve/monitoring/secrets\.yaml$
+    key_groups:
+      - age:
+          - *primary
+          - age1h3msa4h6hpn9mkvl4jvkuqz0n6gv3pf0lr53j0ynqwh8dc0glqjs8anjuj # host:monitoring
   # end-hosts
   - path_regex: hosts/.*/secrets\.yaml$
     key_groups:

@@ -21,6 +21,13 @@
   # SSH in from Ghostty (TERM=xterm-ghostty) without "unknown terminal type"
   environment.systemPackages = [ pkgs.ghostty.terminfo ];
 
+  # Metrics for the monitoring VM (hosts/pve/monitoring), tailnet only.
+  services.prometheus.exporters.node = {
+    enable = true;
+    enabledCollectors = [ "systemd" ];
+  };
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 9100 ];
+
   # Use the boot drive for grub
   # boot.loader.grub.enable = lib.mkDefault true;
   # boot.loader.grub.devices = [ "nodev" ];
