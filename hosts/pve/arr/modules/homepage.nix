@@ -16,6 +16,7 @@
 let
   image = "ghcr.io/gethomepage/homepage:v2.9.1";
   port = 3000;
+  glancesPort = 61208; # Glances REST API for the Stats charts, localhost only
 
   tailnet = "arr.fable-company.ts.net";
   truenas = "192.168.0.250";
@@ -37,7 +38,6 @@ let
     cardStyle = "hairline"; # thin borders instead of shadows
     blockStyle = "refined"; # heavier stat values
     font = "plexData"; # monospaced numbers, Manrope for text
-    bookmarksStyle = "icons";
     hideVersion = true;
     statusStyle = "dot";
     useEqualHeights = true;
@@ -88,7 +88,15 @@ let
           columns = 4;
         };
       }
-      # icon-only bookmark strips at the bottom
+      {
+        # live charts from Glances (services.glances below)
+        Stats = {
+          icon = "mdi-chart-areaspline";
+          style = "row";
+          columns = 4;
+        };
+      }
+      # labelled bookmark lists; the three groups flex to share one row
       { Tools.icon = "mdi-toolbox"; }
       { Dev.icon = "mdi-code-tags"; }
       { Personal.icon = "mdi-account"; }
@@ -136,9 +144,13 @@ let
       datetime = {
         text_size = "xl";
         format = {
-          dateStyle = "short";
-          timeStyle = "short";
-          hour12 = true;
+          # "Mon, Dec 7, 14:05": short enough not to clip at the right edge
+          weekday = "short";
+          month = "short";
+          day = "numeric";
+          hour = "2-digit";
+          minute = "2-digit";
+          hour12 = false;
         };
       };
     }
@@ -272,12 +284,24 @@ let
     {
       Downloads = [
         {
-          # link only: the qbittorrent widget's torrent list was too long
+          # stats only: the long torrent list came from enableLeechProgress (off)
           qBittorrent = {
             icon = "qbittorrent.png";
             href = url "qbit/";
             description = "Torrent client (via VPN)";
             siteMonitor = local 5656;
+            widget = {
+              type = "qbittorrent";
+              url = local 5656;
+              username = "admin";
+              password = "{{HOMEPAGE_VAR_QBIT_PASSWORD}}";
+              fields = [
+                "download"
+                "upload"
+                "leech"
+                "seed"
+              ];
+            };
           };
         }
         {
@@ -295,6 +319,11 @@ let
             widget = {
               type = "gluetun";
               url = local 8000;
+              fields = [
+                "public_ip"
+                "country"
+                "port_forwarded"
+              ];
             };
           };
         }
@@ -345,6 +374,18 @@ let
           };
         }
         {
+          # monitoring VM (hosts/pve/monitoring)
+          Grafana = {
+            icon = "grafana.png";
+            href = "http://monitoring.fable-company.ts.net:3000";
+            description = "Metrics";
+            widget = {
+              type = "prometheus"; # targets up / down
+              url = "http://monitoring.fable-company.ts.net:9090";
+            };
+          };
+        }
+        {
           "Cloudflare Tunnel" = {
             icon = "cloudflare.png";
             description = "gaspar / request → arr";
@@ -353,144 +394,87 @@ let
               accountid = "{{HOMEPAGE_VAR_CF_ACCOUNT_ID}}";
               tunnelid = "{{HOMEPAGE_VAR_CF_TUNNEL_ID}}";
               key = "{{HOMEPAGE_VAR_CF_TOKEN}}";
+              fields = [ "status" ]; # origin_ip is a full IPv6 that crowds the card
             };
           };
         }
       ];
     }
+    {
+      # Glances charts (chart is the default). ens18 carries everything:
+      # qBittorrent's VPN tunnel and the NFS traffic to TrueNAS.
+      Stats =
+        map
+          (
+            { name, metric, ... }@m:
+            {
+              ${name}.widget = {
+                type = "glances";
+                url = local glancesPort;
+                version = 4;
+                inherit metric;
+                pointsLimit = 30;
+              }
+              // removeAttrs m [
+                "name"
+                "metric"
+              ];
+            }
+          )
+          [
+            {
+              name = "CPU";
+              metric = "cpu";
+              chartMax = 100;
+            }
+            {
+              name = "Memory";
+              metric = "memory";
+            }
+            {
+              name = "Network";
+              metric = "network:ens18";
+            }
+            {
+              name = "Disk I/O";
+              metric = "disk:sda";
+            }
+          ];
+    }
   ];
 
+  # Labelled bookmarks. Simple Icons are one-color masks (grey by default);
+  # the `si-name-#hex` suffix tints them in their brand color.
+  bm = name: icon: href: description: {
+    ${name} = [ { inherit icon href description; } ];
+  };
   bookmarks = [
     {
       Tools = [
-        {
-          Cloudflare = [
-            {
-              icon = "si-cloudflare";
-              href = "https://dash.cloudflare.com/";
-            }
-          ];
-        }
-        {
-          Backstage = [
-            {
-              icon = "si-backstage";
-              href = "https://backstage.developing.company/";
-            }
-          ];
-        }
-        {
-          Rybbit = [
-            {
-              icon = "rybbit.png";
-              href = "https://a.developing.company/";
-            }
-          ];
-        }
-        {
-          "LLM Gateway" = [
-            {
-              icon = "mdi-robot-outline";
-              href = "https://llm.developing.company/";
-            }
-          ];
-        }
-        {
-          Claude = [
-            {
-              icon = "si-claude";
-              href = "https://claude.ai/new";
-            }
-          ];
-        }
+        (bm "Cloudflare" "si-cloudflare-#F38020" "https://dash.cloudflare.com/" "DNS, tunnels")
+        (bm "Backstage" "si-backstage-#9BF0E1" "https://backstage.developing.company/" "Service catalog")
+        (bm "Rybbit" "rybbit.png" "https://a.developing.company/" "Web analytics")
+        (bm "LLM Gateway" "mdi-robot-outline-#22D3EE" "https://llm.developing.company/" "Model proxy")
+        (bm "Claude" "si-claude-#D97757" "https://claude.ai/new" "New chat")
       ];
     }
     {
       Dev = [
-        {
-          GitHub = [
-            {
-              icon = "si-github";
-              href = "https://github.com/";
-            }
-          ];
-        }
-        {
-          "AndreB GH" = [
-            {
-              icon = "si-github";
-              href = "https://github.com/andre-brandao";
-            }
-          ];
-        }
-        {
-          Railway = [
-            {
-              icon = "si-railway";
-              href = "https://railway.com/dashboard";
-            }
-          ];
-        }
-        {
-          Svelte = [
-            {
-              icon = "si-svelte";
-              href = "https://svelte.dev/";
-            }
-          ];
-        }
-        {
-          SvelteKit = [
-            {
-              icon = "si-svelte";
-              href = "https://kit.svelte.dev/";
-            }
-          ];
-        }
-        {
-          DaisyUI = [
-            {
-              icon = "si-daisyui";
-              href = "https://daisyui.com/";
-            }
-          ];
-        }
-        {
-          Drizzle = [
-            {
-              icon = "si-drizzle";
-              href = "https://orm.drizzle.team/docs/overview/";
-            }
-          ];
-        }
+        (bm "GitHub" "si-github-#F0F6FC" "https://github.com/" "Home")
+        (bm "andre-brandao" "https://github.com/andre-brandao.png" "https://github.com/andre-brandao"
+          "My repos"
+        )
+        (bm "Railway" "si-railway-#B794F4" "https://railway.com/dashboard" "Deploys")
+        (bm "Svelte" "si-svelte-#FF3E00" "https://svelte.dev/docs" "Svelte & SvelteKit docs")
+        (bm "DaisyUI" "si-daisyui-#1AD1A5" "https://daisyui.com/components/" "Components")
+        (bm "Drizzle" "si-drizzle-#C5F74F" "https://orm.drizzle.team/docs/overview" "ORM docs")
       ];
     }
     {
       Personal = [
-        {
-          ProtonMail = [
-            {
-              icon = "si-protonmail";
-              href = "https://mail.proton.me/u/1/inbox";
-            }
-          ];
-        }
-        {
-          YouTube = [
-            {
-              icon = "si-youtube";
-              href = "https://youtube.com/";
-            }
-          ];
-        }
-        {
-          Reddit = [
-            {
-              icon = "si-reddit";
-              href = "https://reddit.com/";
-            }
-          ];
-        }
+        (bm "Proton Mail" "si-protonmail-#8B6CFF" "https://mail.proton.me/u/1/inbox" "Inbox")
+        (bm "YouTube" "si-youtube-#FF0000" "https://youtube.com/" "Videos")
+        (bm "Reddit" "si-reddit-#FF4500" "https://reddit.com/" "Front page")
       ];
     }
   ];
@@ -514,6 +498,11 @@ let
       height: 3.5rem !important; width: auto !important; max-width: none !important;
     }
     .information-widget-logo { background-color: transparent !important; box-shadow: none !important; }
+    /* bookmarks: same brand-red hover as the service cards, slight lift */
+    .bookmark a { border: 1px solid transparent; }
+    .bookmark a:hover { border-color: ${brand}80 !important; transform: translateY(-1px); }
+    .bookmark-group-icon { color: ${brand}; }
+    .bookmark-description { opacity: 0.7; }
   '';
 
   configDir = {
@@ -558,6 +547,19 @@ in
       HOMEPAGE_VAR_PVE_TOKEN_ID=${ph.pve_homepage_token_id}
       HOMEPAGE_VAR_PVE_TOKEN_SECRET=${ph.pve_homepage_token_secret}
     '';
+  };
+
+  # Data source for the Stats charts. API only (no web UI), bound to
+  # localhost: homepage runs on the host network and reaches it there.
+  services.glances = {
+    enable = true;
+    port = glancesPort;
+    extraArgs = [
+      "--webserver"
+      "--disable-webui"
+      "--bind"
+      "127.0.0.1"
+    ];
   };
 
   virtualisation.oci-containers.containers.homepage = {

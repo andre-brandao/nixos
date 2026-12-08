@@ -6,6 +6,8 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
   # bios = "ovmf"
   # machine = "q35"
   boot_order = ["scsi0", "ide2"]
+  # one controller per disk so iothread works
+  scsi_hardware = "virtio-scsi-single"
 
   agent {
     enabled = true
@@ -36,11 +38,20 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
     file_format  = "raw"
     interface    = "scsi0"
     size         = 50
+    ssd          = true # guest sees an SSD (no rotational I/O scheduling)
+    discard      = "on" # guest TRIM frees space in the zvol
+    iothread     = true
   }
 
   cdrom {
-    file_id = "local:iso/nixos-minimal-25.11.20251209.09eb77e-x86_64-linux.iso"
-    interface    = "ide2"
+    file_id   = "local:iso/nixos-minimal-25.11.20251209.09eb77e-x86_64-linux.iso"
+    interface = "ide2"
+  }
+
+  lifecycle {
+    # the install ISO only matters for the first boot; Proxmox refuses to
+    # swap a CD that is in boot_order, so never touch it after install
+    ignore_changes = [cdrom]
   }
 
   network_device {
@@ -88,7 +99,7 @@ module "install" {
   nixos_partitioner = module.disko.result.out
   # target_host       = local.ipv4
   target_host = proxmox_virtual_environment_vm.nixos_vm.ipv4_addresses[1][0]
-  target_user       = "andre"
+  target_user = "andre"
 }
 
 
@@ -100,8 +111,8 @@ module "nixos-rebuild" {
   source       = "github.com/nix-community/nixos-anywhere//terraform/nixos-rebuild"
   nixos_system = module.system-build.result.out
   # target_host  = "192.168.0.228"
-  target_host        = proxmox_virtual_environment_vm.nixos_vm.ipv4_addresses[1][0]
-  target_user        = "andre"
+  target_host = proxmox_virtual_environment_vm.nixos_vm.ipv4_addresses[1][0]
+  target_user = "andre"
 }
 
 output "machine_ip" {

@@ -1,6 +1,38 @@
 # Grafana at http://monitoring:3000 (tailnet only), Prometheus as the
-# default datasource. Dashboards: import or build them in the UI.
-{ config, ... }:
+# default datasource. Dashboards below are loaded at startup (pinned
+# grafana.com revisions). Add one: its id, revision and hash (nix-prefetch-url
+# the download URL). Dashboards made in the UI are kept too.
+{
+  config,
+  pkgs,
+  lib,
+  overviewDashboard,
+  ...
+}:
+let
+  gnet = id: rev: hash: pkgs.fetchurl {
+    url = "https://grafana.com/api/dashboards/${toString id}/revisions/${toString rev}/download";
+    name = "grafana-${toString id}-${toString rev}.json";
+    inherit hash;
+  };
+
+  dashboards = {
+    node-exporter-full = gnet 1860 46 "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
+    proxmox = gnet 10347 5 "sha256-rHtSUxuvD9ZWO4QZdC2AtzhDmtXbaBmqLLt7EcaFjv8=";
+    traefik = gnet 17346 9 "sha256-OtMp0nNxIPMvZ6qwg/JFtVTqXE7IN4/u5xlu9ruffak=";
+    cloudflared = gnet 17457 6 "sha256-d7MstCOpekh1vsuVqk+kRqUxOavyYTK6bjAtplQajuU=";
+    overview = overviewDashboard; # overview.nix, the home page
+  };
+
+  # grafana.com exports ask for a datasource on import (${DS_PROMETHEUS});
+  # file provisioning has no import step, so bind it to ours here.
+  dashboardDir = pkgs.runCommand "grafana-dashboards" { } (
+    "mkdir $out\n"
+    + lib.concatStrings (
+      lib.mapAttrsToList (name: src: "sed 's/\${DS_PROMETHEUS}/prometheus/g' ${src} > $out/${name}.json\n") dashboards
+    )
+  );
+in
 {
   sops.secrets.grafana_admin_password.owner = "grafana";
   sops.secrets.grafana_secret_key.owner = "grafana";
@@ -19,6 +51,9 @@
         secret_key = "$__file{${config.sops.secrets.grafana_secret_key.path}}";
       };
       analytics.reporting_enabled = false;
+      dashboards.default_home_dashboard_path = "${dashboardDir}/overview.json";
+      # sqlite WAL: far fewer fsyncs (the pve pool's SSDs are slow at sync writes)
+      database.wal = true;
     };
 
     provision = {
@@ -30,6 +65,14 @@
           type = "prometheus";
           url = "http://127.0.0.1:${toString config.services.prometheus.port}";
           isDefault = true;
+        }
+      ];
+      dashboards.settings.providers = [
+        {
+          name = "homelab";
+          folder = "Homelab";
+          options.path = dashboardDir;
+          allowUiUpdates = false;
         }
       ];
     };

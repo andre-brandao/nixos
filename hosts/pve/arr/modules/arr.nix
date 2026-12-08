@@ -243,6 +243,10 @@ lib.mkMerge [
           "${assets}/img/banner-dark.png:/usr/share/jellyfin/web/banner-dark.31011bc0c5e6acb07879.png:ro"
           "${assets}/img/icon-transparent.png:/usr/share/jellyfin/web/icon-transparent.baba78f2a106d9baee83.png:ro"
         ];
+        # Transcode segments in RAM, not on the slow pve SSD pool (PLAN.md
+        # Phase 5). Default path (no TranscodingTempPath set). Throttling +
+        # segment deletion keep it small; RAM is only used while transcoding.
+        extraOptions = [ "--tmpfs=/config/cache/transcodes:rw,size=8g,mode=1777" ];
       };
 
       seerr = {

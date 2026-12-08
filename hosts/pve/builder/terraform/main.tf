@@ -1,7 +1,7 @@
 locals {
   # use_tailnet = false
   # target_host = local.use_tailnet ? "builder" : proxmox_virtual_environment_vm.nixos_vm.ipv4_addresses[1][0]
-  target_host =  proxmox_virtual_environment_vm.nixos_vm.ipv4_addresses[1][0]
+  target_host = proxmox_virtual_environment_vm.nixos_vm.ipv4_addresses[1][0]
 
 }
 
@@ -11,6 +11,8 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
   node_name   = "pve"
   description = "NixOS ARM cross-compilation build machine"
   boot_order  = ["scsi0", "ide2"]
+  # one controller per disk so iothread works
+  scsi_hardware = "virtio-scsi-single"
 
   agent {
     enabled = true
@@ -35,11 +37,20 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
     file_format  = "raw"
     interface    = "scsi0"
     size         = 100
+    ssd          = true # guest sees an SSD (no rotational I/O scheduling)
+    discard      = "on" # guest TRIM frees space in the zvol
+    iothread     = true
   }
 
   cdrom {
     file_id   = "local:iso/nixos-minimal-25.11.20251209.09eb77e-x86_64-linux.iso"
     interface = "ide2"
+  }
+
+  lifecycle {
+    # the install ISO only matters for the first boot; Proxmox refuses to
+    # swap a CD that is in boot_order, so never touch it after install
+    ignore_changes = [cdrom]
   }
 
   network_device {

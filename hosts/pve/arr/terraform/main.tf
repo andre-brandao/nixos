@@ -16,6 +16,8 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
   node_name   = "pve"
   description = "NixOS media stack (jellyfin + arr)"
   boot_order  = ["scsi0", "ide2"]
+  # one controller per disk so iothread works
+  scsi_hardware = "virtio-scsi-single"
 
   agent {
     enabled = true
@@ -40,11 +42,20 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
     file_format  = "raw"
     interface    = "scsi0"
     size         = 100
+    ssd          = true # guest sees an SSD (no rotational I/O scheduling)
+    discard      = "on" # guest TRIM frees space in the zvol
+    iothread     = true
   }
 
   cdrom {
     file_id   = "local:iso/nixos-minimal-25.11.20251209.09eb77e-x86_64-linux.iso"
     interface = "ide2"
+  }
+
+  lifecycle {
+    # the install ISO only matters for the first boot; Proxmox refuses to
+    # swap a CD that is in boot_order, so never touch it after install
+    ignore_changes = [cdrom]
   }
 
   network_device {
@@ -56,7 +67,7 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
 
 
 module "system-build" {
-  source    = "github.com/nix-community/nixos-anywhere//terraform/nix-build"
+  source = "github.com/nix-community/nixos-anywhere//terraform/nix-build"
   # references the host key result so the build waits for secrets.yaml re-encryption
   attribute = "../../../../#nixosConfigurations.pve-${data.external.host_key.result.host}.config.system.build.toplevel"
 }

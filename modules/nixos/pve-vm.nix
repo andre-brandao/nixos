@@ -13,6 +13,7 @@
     (modulesPath + "/profiles/qemu-guest.nix")
     ./admin.nix
     ./rex-ssh.nix
+    ./traefik-metrics.nix
   ];
   networking = {
     networkmanager.enable = true;
@@ -25,6 +26,9 @@
   services.prometheus.exporters.node = {
     enable = true;
     enabledCollectors = [ "systemd" ];
+    # btrfs collector blocks behind slow disk I/O (pve pool) and times out
+    # the whole scrape; filesystem + diskstats cover the same ground.
+    disabledCollectors = [ "btrfs" ];
   };
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 9100 ];
 

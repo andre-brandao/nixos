@@ -18,7 +18,12 @@ let
       "vault"
     ];
     # built-in metrics endpoints
-    traefik = [ (t "arr" 8082) ];
+    traefik = map (h: t h 8082) [
+      "arr"
+      "git"
+      "vault"
+      "mine"
+    ];
     cloudflared = [ (t "arr" 2000) ];
   };
 in

@@ -3,6 +3,9 @@
 # *.cinelist.net to traefik on https://localhost:444, which does the routing.
 { config, ... }:
 {
+  # built-in metrics, tailnet only (scraped by hosts/pve/monitoring)
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 2000 ];
+
   sops.secrets.cf_tunnel_token = { };
   sops.templates."cloudflared.env" = {
     restartUnits = [ "podman-cloudflared.service" ];
@@ -16,7 +19,7 @@
       "tunnel"
       "--no-autoupdate"
       "--metrics"
-      "127.0.0.1:2000"
+      "0.0.0.0:2000"
       "run"
     ];
     environmentFiles = [ config.sops.templates."cloudflared.env".path ];
