@@ -188,7 +188,10 @@ let
                   url = local 8096;
                   key = "{{HOMEPAGE_VAR_JELLYFIN_KEY}}";
                   enableBlocks = true;
-                  enableNowPlaying = false; # hides the "No Active Streams" row
+                  enableNowPlaying = true; # current streams (who, what, progress)
+                  enableUser = true; # show who is watching
+                  showEpisodeNumber = true;
+                  expandOneStreamToTwoRows = true;
                 };
               };
             }
