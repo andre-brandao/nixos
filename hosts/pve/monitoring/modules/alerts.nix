@@ -12,6 +12,9 @@ let
     annotations.summary = summary;
   };
 
+  # "radarr" from job "exportarr-radarr" (Prometheus template)
+  app = ''{{ reReplaceAll "exportarr-" "" $labels.job }}'';
+
   rules = [
     # ---- anything ----
     (rule "TargetDown" "up == 0" "5m" "{{ $labels.job }} on {{ $labels.instance }} is not answering")
@@ -25,14 +28,20 @@ let
     # Sonarr/Radarr/Prowlarr/Bazarr's own System > Status warnings
     # (indexer down, download client unreachable, root folder missing, ...)
     (rule "ArrHealthIssue" ''{__name__=~"(sonarr|radarr|prowlarr|bazarr)_system_health_issues"} > 0''
-      "30m" "{{ $labels.job }}: {{ $labels.message }}{{ $labels.issue }}") # bazarr labels it `issue`
+      "30m" "${app}: {{ $labels.message }}{{ $labels.issue }}") # bazarr labels it `issue`
     (rule "ArrAppDown" ''{__name__=~"(sonarr|radarr|prowlarr|bazarr)_system_status"} == 0'' "5m"
-      "{{ $labels.job }}: the app is not responding to its exporter")
+      "${app}: the app is not responding to its exporter")
     (rule "VpnPortNotForwarded" "gluetun_forwarded_port == 0" "15m"
       "gluetun has no forwarded port: qBittorrent can't accept incoming peers")
     (rule "QbittorrentStalled"
       ''sum(qbittorrent_torrent_states{name=~"downloading|stalledDL|metaDL"}) > 0 and sum(qbittorrent_global_download_speed_bytes) == 0''
       "2h" "qBittorrent has downloads queued but nothing has moved for 2h")
+
+    # ---- minecraft (mine) ----
+    # 20 TPS is full speed; under 15 for a while is lag players feel.
+    # Server down is covered by TargetDown (the exporter runs inside it).
+    (rule "MinecraftLowTps" "minecraft_tps < 15" "10m"
+      "Minecraft on {{ $labels.instance }} is lagging: {{ $value | printf \"%.1f\" }} TPS")
   ];
 in
 {

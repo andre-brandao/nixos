@@ -21,6 +21,7 @@ let
   tailnet = "arr.fable-company.ts.net";
   truenas = "192.168.0.250";
   prometheus = "http://monitoring.fable-company.ts.net:9090";
+  grafana = "http://monitoring.fable-company.ts.net:3000";
   url = path: "https://${tailnet}/${path}";
   local = p: "http://127.0.0.1:${toString p}";
   ph = config.sops.placeholder;
@@ -83,6 +84,14 @@ let
         };
       }
       {
+        # the other pve VMs: mine, git, vault
+        Apps = {
+          icon = "mdi-apps";
+          style = "row";
+          columns = 5;
+        };
+      }
+      {
         Infrastructure = {
           icon = "mdi-server-network";
           style = "row";
@@ -98,6 +107,7 @@ let
         };
       }
       # labelled bookmark lists; the three groups flex to share one row
+      { Monitoring.icon = "mdi-chart-box-outline"; }
       { Tools.icon = "mdi-toolbox"; }
       { Dev.icon = "mdi-code-tags"; }
       { Personal.icon = "mdi-account"; }
@@ -339,6 +349,54 @@ let
       ];
     }
     {
+      # the other pve VMs (hosts/pve/{mine,git,vault})
+      Apps = [
+        {
+          Minecraft = {
+            icon = "minecraft.png";
+            href = "${grafana}/d/minecraft";
+            description = "Fabric 1.21 · mine.fable-company.ts.net";
+            widget = {
+              type = "minecraft"; # online, players, version (server list ping)
+              url = "udp://mine.fable-company.ts.net:25565";
+            };
+          };
+        }
+        {
+          BlueMap = {
+            icon = "bluemap.png";
+            href = "https://mine-map.adob.dev/";
+            description = "Live map of the Minecraft world";
+            siteMonitor = "https://mine-map.adob.dev/";
+          };
+        }
+        {
+          Forgejo = {
+            icon = "forgejo.png";
+            href = "https://git.fable-company.ts.net/";
+            description = "Git + CI runner";
+            siteMonitor = "https://git.fable-company.ts.net/";
+          };
+        }
+        {
+          Vaultwarden = {
+            icon = "vaultwarden.png";
+            href = "https://vault.fable-company.ts.net/";
+            description = "Passwords";
+            siteMonitor = "https://vault.fable-company.ts.net/";
+          };
+        }
+        {
+          Vault = {
+            icon = "hashicorp-vault.png";
+            href = "https://vault.fable-company.ts.net/vault/ui/";
+            description = "Secrets (HashiCorp Vault)";
+            siteMonitor = "https://vault.fable-company.ts.net/vault/ui/";
+          };
+        }
+      ];
+    }
+    {
       # Cloudflare token: terraform (hosts/pve/arr/terraform/cloudflare.tf).
       # Proxmox token: homepage@pve (PVEAuditor on /), made once with pveum.
       Infrastructure = [
@@ -386,8 +444,8 @@ let
           # monitoring VM (hosts/pve/monitoring)
           Grafana = {
             icon = "grafana.png";
-            href = "http://monitoring.fable-company.ts.net:3000";
-            description = "Dashboards · alerts go to Discord";
+            href = grafana;
+            description = "Dashboards · alerts go to Discord + Buzz";
             # live numbers from Prometheus (the same queries as Grafana's overview)
             widget = {
               type = "prometheusmetric";
@@ -485,6 +543,15 @@ let
     ${name} = [ { inherit icon href description; } ];
   };
   bookmarks = [
+    {
+      # Grafana dashboards built in hosts/pve/monitoring/dashboards
+      Monitoring = [
+        (bm "Overview" "grafana.png" "${grafana}/d/homelab-overview" "All hosts at a glance")
+        (bm "Media stack" "jellyfin.png" "${grafana}/d/media" "Jellyfin, VPN, downloads")
+        (bm "Minecraft" "minecraft.png" "${grafana}/d/minecraft" "TPS, players, JVM")
+        (bm "Alerts" "prometheus.png" "${prometheus}/alerts" "What is firing")
+      ];
+    }
     {
       Tools = [
         (bm "Cloudflare" "si-cloudflare-#F38020" "https://dash.cloudflare.com/" "DNS, tunnels")

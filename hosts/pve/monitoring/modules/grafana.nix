@@ -1,15 +1,22 @@
 # Grafana at http://monitoring:3000 (tailnet only), Prometheus as the
-# default datasource. Dashboards below are loaded at startup (pinned
-# grafana.com revisions). Add one: its id, revision and hash (nix-prefetch-url
-# the download URL). Dashboards made in the UI are kept too.
+# default datasource. Dashboards below are loaded at startup:
+#   - our own, written in Nix: one file each in ../dashboards (helpers in
+#     ../dashboards/lib.nix). Add one: a new file there + a line below.
+#   - pinned grafana.com revisions. Add one: its id, revision and hash
+#     (nix-prefetch-url the download URL).
+# Dashboards made in the UI are kept too.
 {
   config,
   pkgs,
   lib,
-  overviewDashboard,
   ...
 }:
 let
+  # ../dashboards/<name>.nix -> <name>.json
+  d = import ../dashboards/lib.nix { inherit lib; };
+  nixDashboard = name:
+    pkgs.writeText "${name}.json" (builtins.toJSON (import ../dashboards/${name}.nix { inherit d; }));
+
   gnet = id: rev: hash: pkgs.fetchurl {
     url = "https://grafana.com/api/dashboards/${toString id}/revisions/${toString rev}/download";
     name = "grafana-${toString id}-${toString rev}.json";
@@ -41,7 +48,10 @@ let
     proxmox = gnet 10347 5 "sha256-rHtSUxuvD9ZWO4QZdC2AtzhDmtXbaBmqLLt7EcaFjv8=";
     traefik = gnet 17346 9 "sha256-OtMp0nNxIPMvZ6qwg/JFtVTqXE7IN4/u5xlu9ruffak=";
     cloudflared = gnet 17457 6 "sha256-d7MstCOpekh1vsuVqk+kRqUxOavyYTK6bjAtplQajuU=";
-    overview = overviewDashboard; # overview.nix, the home page
+
+    overview = nixDashboard "overview"; # the home page
+    media = nixDashboard "media";
+    minecraft = nixDashboard "minecraft";
   };
 
   # grafana.com exports ask for a datasource on import (${DS_PROMETHEUS});

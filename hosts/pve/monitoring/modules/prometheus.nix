@@ -32,6 +32,7 @@ let
     exportarr-bazarr = [ (t "arr" 9710) ];
     jellyfin = [ (t "arr" 8096) ]; # built-in /metrics (arr.nix)
     qbittorrent = [ (t "arr" 8090) ]; # qbittorrent-exporter (arr metrics.nix)
+    minecraft = [ (t "mine" 25585) ]; # FabricExporter mod (mine/modules/mine.nix)
   };
 
   # json_exporter on arr (metrics.nix) reads gluetun's control API on arr's

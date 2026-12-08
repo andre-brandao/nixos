@@ -20,6 +20,9 @@ in
 
   nixpkgs.overlays = [ nix-minecraft.overlay ];
 
+  # FabricExporter (mod below) metrics, scraped by the monitoring VM
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 25585 ];
+
   # Minecraft server settings
   services.minecraft-servers = {
     enable = true;
@@ -73,6 +76,18 @@ in
               Lithium = pkgs.fetchurl {
                 url = "https://cdn.modrinth.com/data/gvQqBUqZ/versions/gl30uZvp/lithium-fabric-0.21.2%2Bmc1.21.11.jar";
                 sha512 = "sha512-lGJVEAE+DarxwuK22KRjyTL/YiD5G6WwzV+GhlghXwRtlNB7NGVmD1dsTcJ6WqGD373ByTA/EYlLWyWh3Gw7tg==";
+              };
+              # Metrics for the monitoring VM (Prometheus, :25585 on the
+              # tailnet): players, entities, chunks, JVM; TPS/MSPT via Spark.
+              # Defaults are fine; config/exporter.properties is made on first start.
+              FabricExporter = pkgs.fetchurl {
+                url = "https://cdn.modrinth.com/data/dbVXHSlv/versions/D7LrQrIU/fabricexporter-1.0.20.jar";
+                sha512 = "7d6ac1aabaf22a62f331735670db15cb0d66e9bc06aa2f94a65c6f01877e27fbc498ae9d6e305aa307aa3b91b317df6ee3ae843bfc380e6d1a9486b8e331b6bf";
+              };
+              # Also a profiler: /spark profiler, /spark tps in game
+              Spark = pkgs.fetchurl {
+                url = "https://cdn.modrinth.com/data/l6YH9Als/versions/gonLOAU1/spark-1.10.170-fabric.jar";
+                sha512 = "7460ac92a1241f373238b7afe3c9e8dc67101d3cc6d95322f9a86b7db4dc3be5da5e3ce80ad9653bff682f796a79cd8384851e0ed757b468f2f52b6bde71cb00";
               };
               BlueMap = pkgs.fetchurl {
                 url = "https://cdn.modrinth.com/data/swbUV1cr/versions/gpuTeXXq/bluemap-5.15-fabric.jar";
