@@ -25,6 +25,11 @@ let
       "mine"
     ];
     cloudflared = [ (t "arr" 2000) ];
+    # one job per app: all on host arr, so a shared job would clash on instance
+    exportarr-sonarr = [ (t "arr" 9707) ];
+    exportarr-radarr = [ (t "arr" 9708) ];
+    exportarr-prowlarr = [ (t "arr" 9709) ];
+    exportarr-bazarr = [ (t "arr" 9710) ];
   };
 in
 {

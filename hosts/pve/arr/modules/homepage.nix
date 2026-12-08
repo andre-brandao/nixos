@@ -220,6 +220,14 @@ let
                 };
               };
             }
+            {
+              Jellystat = {
+                icon = "jellystat.png";
+                href = "https://${tailnet}:8443"; # own port, see jellystat.nix
+                description = "Who watched what";
+                siteMonitor = local 3001;
+              };
+            }
           ];
         }
       ];

@@ -16,7 +16,22 @@ let
     inherit hash;
   };
 
+  # Exportarr's own "Media Dashboard" (no maintained grafana.com one covers
+  # all the apps), pinned to the exportarr release running on arr and trimmed
+  # to its apps by exportarr-dashboard.jq.
+  exportarr =
+    pkgs.runCommand "grafana-exportarr.json"
+      {
+        nativeBuildInputs = [ pkgs.jq ];
+        src = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/onedr0p/exportarr/v2.3.0/examples/grafana/dashboard2.json";
+          hash = "sha256-8AWENIrmSGcA4NaJd422DD4qL0qqcuNTMoEWmzpxCmM=";
+        };
+      }
+      "jq -f ${./exportarr-dashboard.jq} $src > $out";
+
   dashboards = {
+    inherit exportarr;
     node-exporter-full = gnet 1860 46 "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
     proxmox = gnet 10347 5 "sha256-rHtSUxuvD9ZWO4QZdC2AtzhDmtXbaBmqLLt7EcaFjv8=";
     traefik = gnet 17346 9 "sha256-OtMp0nNxIPMvZ6qwg/JFtVTqXE7IN4/u5xlu9ruffak=";
