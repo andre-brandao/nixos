@@ -53,6 +53,7 @@ let
     hosts = nixDashboard "hosts";
     media = nixDashboard "media";
     minecraft = nixDashboard "minecraft";
+    jellyfin = nixDashboard "jellyfin"; # watch history (replaces Jellystat)
   };
 
   # grafana.com exports ask for a datasource on import (${DS_PROMETHEUS});
@@ -68,8 +69,19 @@ in
   sops.secrets.grafana_admin_password.owner = "grafana";
   sops.secrets.grafana_secret_key.owner = "grafana";
 
+  # Jellyfin API key for the "Jellyfin" datasource. Jellyfin only takes it in
+  # this header form, so the whole value is rendered here.
+  sops.secrets.jellyfin_key = { };
+  sops.templates."grafana-jellyfin-auth" = {
+    owner = "grafana";
+    restartUnits = [ "grafana.service" ];
+    content = ''MediaBrowser Token="${config.sops.placeholder.jellyfin_key}"'';
+  };
+
   services.grafana = {
     enable = true;
+    # Infinity: HTTP/JSON datasource, for Jellyfin's API (dashboards/jellyfin.nix)
+    declarativePlugins = [ pkgs.grafanaPlugins.yesoreyeram-infinity-datasource ];
     settings = {
       server = {
         http_addr = "0.0.0.0";
@@ -96,6 +108,18 @@ in
           type = "prometheus";
           url = "http://127.0.0.1:${toString config.services.prometheus.port}";
           isDefault = true;
+        }
+        {
+          # Jellyfin's API on arr: /Sessions, /Items/Counts and the Playback
+          # Reporting plugin's SQL endpoint (its watch history, since 2026-09).
+          name = "Jellyfin";
+          uid = "jellyfin";
+          type = "yesoreyeram-infinity-datasource";
+          jsonData = {
+            allowedHosts = [ "http://arr:8096" ];
+            httpHeaderName1 = "Authorization";
+          };
+          secureJsonData.httpHeaderValue1 = "\$__file{${config.sops.templates."grafana-jellyfin-auth".path}}";
         }
       ];
       dashboards.settings.providers = [
