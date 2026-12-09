@@ -6,7 +6,7 @@
 # per `timer` minutes (3 x 10 min = ~30 min). Tag a torrent "Keep" in
 # qbittorrent to protect it. Logs: podman logs decluttarr
 #
-# Config is all here (no UI): rendered by sops (API keys, qbit password) and
+# Config is all here (no UI): rendered by sops (arr and qbit API keys) and
 # mounted as /app/config/config.yaml. JSON is valid YAML. Jobs run when listed.
 # Options: https://github.com/ManiMatter/decluttarr#explanation-of-the-settings
 { config, ... }:
@@ -25,6 +25,17 @@ let
       remove_metadata_missing = true; # stuck fetching metadata
       remove_failed_downloads = true;
       remove_orphans = true; # media deleted from the arr after the grab
+      # Skips non-video files in a torrent while it downloads; a torrent with
+      # nothing left (fake episodes packed as .rar/.7z/.iso with an .exe
+      # inside) is removed and blocklisted. No keep_archives: public trackers
+      # don't pack real episodes, so archives here are the malware pattern.
+      remove_bad_files = true;
+      # Completed downloads sonarr/radarr refuse to import.
+      remove_failed_imports.message_patterns = [
+        "*Found potentially dangerous file with extension*"
+        "Invalid video file*"
+        "No files found are eligible for import*"
+      ];
     };
     instances = {
       sonarr = [
@@ -44,13 +55,16 @@ let
       {
         base_url = "http://gluetun:5656"; # qbittorrent lives in gluetun's netns
         name = "qBittorrent_VPN"; # must match the download client name in sonarr/radarr
-        username = "admin";
-        password = ph.qbit_password;
+        # API key, not username/password: decluttarr's login session expires
+        # and it doesn't log in again (intermittent 403s).
+        api_key = ph.qbit_api_key;
       }
     ];
   };
 in
 {
+  sops.secrets.qbit_api_key = { };
+
   sops.templates."decluttarr.yaml" = {
     content = builtins.toJSON settings;
     owner = "andre"; # uid 1000, the container's PUID

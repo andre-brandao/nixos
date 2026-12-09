@@ -29,11 +29,15 @@ let
   tz = config.time.timeZone;
   network = "arrflix";
 
-  # *arr "Allowed Hosts" (Host-header filter). localhost/127.0.0.1 are always
-  # allowed (homepage, exportarr, health, recyclarr). Listed: the Traefik
-  # tailnet host (keeps the Host header) and the container name, which
-  # seerr, bazarr, unpackerr and prowlarr app sync use on the podman network.
-  allowedHosts = name: "${name},arr.fable-company.ts.net";
+  # "Allowed Hosts" (Host-header filter): the Traefik tailnet host (keeps the
+  # Host header) and the container name, which seerr, bazarr, unpackerr and
+  # prowlarr app sync use on the podman network. The *arrs always allow
+  # localhost/127.0.0.1 (homepage, exportarr, health, recyclarr); bazarr does not.
+  allowedHosts = name: [
+    name
+    "arr.fable-company.ts.net"
+  ];
+  arrAllowedHosts = name: builtins.concatStringsSep "," (allowedHosts name);
 
   lsio = {
     PUID = "1000";
@@ -48,7 +52,11 @@ let
     prowlarr = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171";
     sonarr = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls8";
     radarr = "lscr.io/linuxserver/radarr:7.0.3.10918-ls330";
-    bazarr = "lscr.io/linuxserver/bazarr:v1.6.2-ls375";
+    # Development build: 1.6.2 can't search legendas.net (sends search params
+    # in a GET body; fixed only in 1.6.3 betas). Move to the 1.6.3 stable tag
+    # when it ships. DB migrations are one-way; 1.6.2 backup in
+    # /srv/arr/bazarr/backup (bazarr_backup_v1.6.2_2026.12.09_*.zip).
+    bazarr = "lscr.io/linuxserver/bazarr:development-v1.6.3-beta.52-ls48";
     jellyfin = "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62";
     # Jellyseerr was renamed Seerr; it migrates the old jellyseerr config on first start.
     seerr = "ghcr.io/seerr-team/seerr:v3.5.2";
@@ -177,7 +185,7 @@ lib.mkMerge [
         environment = lsio // {
           PROWLARR__PORT = "9696";
           PROWLARR__SERVER__URLBASE = "/prowlarr";
-          PROWLARR__SERVER__ALLOWEDHOSTS = allowedHosts "prowlarr";
+          PROWLARR__SERVER__ALLOWEDHOSTS = arrAllowedHosts "prowlarr";
           PROWLARR__LOG__LEVEL = "info";
           PROWLARR__AUTH__AUTHENTICATION_REQUIRED = "false";
         };
@@ -192,7 +200,7 @@ lib.mkMerge [
         environment = lsio // {
           SONARR__PORT = "8989";
           SONARR__SERVER__URLBASE = "/sonarr";
-          SONARR__SERVER__ALLOWEDHOSTS = allowedHosts "sonarr";
+          SONARR__SERVER__ALLOWEDHOSTS = arrAllowedHosts "sonarr";
           SONARR__LOG__LEVEL = "info";
           SONARR__AUTH__AUTHENTICATION_REQUIRED = "false";
         };
@@ -210,7 +218,7 @@ lib.mkMerge [
         environment = lsio // {
           RADARR__PORT = "7878";
           RADARR__SERVER__URLBASE = "/radarr";
-          RADARR__SERVER__ALLOWEDHOSTS = allowedHosts "radarr";
+          RADARR__SERVER__ALLOWEDHOSTS = arrAllowedHosts "radarr";
           RADARR__LOG__LEVEL = "info";
           RADARR__AUTH__AUTHENTICATION_REQUIRED = "false";
         };
@@ -229,6 +237,14 @@ lib.mkMerge [
           BAZARR__PORT = "6767";
           BAZARR__SERVER__URLBASE = "/bazarr";
           BAZARR__LOG__LEVEL = "info";
+          # bazarr's config is dynaconf: env overrides use the DYNACONF_ prefix and take a list
+          DYNACONF_GENERAL__ALLOWED_HOSTS = builtins.toJSON (
+            allowedHosts "bazarr"
+            ++ [
+              "localhost"
+              "127.0.0.1"
+            ]
+          );
         };
         environmentFiles = [ config.sops.templates."bazarr.env".path ];
         volumes = [
