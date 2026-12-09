@@ -56,7 +56,19 @@ let
     simulation-distance = 5;
     view-distance = 10;
   };
-  jvmOpts = "-Xms12G -Xmx12G";
+  # VM has 16G and no disk swap. A 12G heap left the kernel ~1G for page cache
+  # (region files), so chunk loads stalled on reclaim. Spark showed no old-gen
+  # GCs, so 10G is plenty. Standard G1 tuning for MC; AlwaysPreTouch commits
+  # the whole heap at start so memory use is fixed instead of creeping up.
+  jvmOpts = lib.concatStringsSep " " [
+    "-Xms10G"
+    "-Xmx10G"
+    "-XX:+UseG1GC"
+    "-XX:+ParallelRefProcEnabled"
+    "-XX:MaxGCPauseMillis=200"
+    "-XX:+DisableExplicitGC"
+    "-XX:+AlwaysPreTouch"
+  ];
 
   # 64x64 server-list icon: a 16x16 pixel-art turtle, scaled up without blur.
   serverIcon =
@@ -152,6 +164,8 @@ in
           # Also a profiler: /spark profiler, /spark tps in game
           (modrinth "https://cdn.modrinth.com/data/l6YH9Als/versions/e3hsPc1o/spark-1.10.187-fabric.jar" "c74bf5d5a16b2445ec6ea717eac756412b272a8015e91f91a7bf5a27e6f2f99c4a11878d434510f941f37b0344b3a7d1ba0dd6c34e80642762c48fb6e9a93894")
           (modrinth "https://cdn.modrinth.com/data/swbUV1cr/versions/a0AceKdM/bluemap-5.30-fabric.jar" "f50dfd146e5ee74300cf3170ab6868e407cdcbe6804ca499680e749a966e34fe859e90f72e49efd8549c9dcb632df8506380e3746d5a00cfabd0c06a12e5271e")
+          # Server-side memory savings (fewer duplicate block-state objects).
+          (modrinth "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar" "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584")
           # Worldgen mods: only for fresh chunks, and they change terrain at
           # the border with existing chunks.
           # (modrinth "https://cdn.modrinth.com/data/DjLobEOy/versions/vHZIKy6e/t_and_t-fabric-neoforge-1.13.13.jar" "bd0469d23a80d1bbbb0a3696b3c1a62f90cc5ad16e4cc58fe9e0e08e7453c3015ff7619b1d429106a034279b46fe909a0962b6dc9e970920f717fc518d9e292d")

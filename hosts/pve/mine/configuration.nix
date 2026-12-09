@@ -23,6 +23,13 @@
     # docker-compose
   ];
 
+  # Compressed RAM swap: a buffer so memory spikes page out cold data
+  # instead of stalling everything on reclaim (there is no disk swap).
+  zramSwap = {
+    enable = true;
+    memoryPercent = 25;
+  };
+
   services = {
     tailscale.enable = true;
     resolved = {

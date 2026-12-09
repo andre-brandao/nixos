@@ -29,6 +29,12 @@ let
   tz = config.time.timeZone;
   network = "arrflix";
 
+  # *arr "Allowed Hosts" (Host-header filter). localhost/127.0.0.1 are always
+  # allowed (homepage, exportarr, health, recyclarr). Listed: the Traefik
+  # tailnet host (keeps the Host header) and the container name, which
+  # seerr, bazarr, unpackerr and prowlarr app sync use on the podman network.
+  allowedHosts = name: "${name},arr.fable-company.ts.net";
+
   lsio = {
     PUID = "1000";
     PGID = "1000";
@@ -143,9 +149,10 @@ lib.mkMerge [
         image = images.qbittorrent;
         dependsOn = [ "gluetun" ];
         extraOptions = [ "--network=container:gluetun" ];
+        # No TORRENTING_PORT: the lsio image passes it as --torrenting-port,
+        # which overwrites the VPN forwarded port on every start.
         environment = lsio // {
           WEBUI_PORT = "5656";
-          TORRENTING_PORT = "6881";
         };
         volumes = [
           "${root}/qbittorrent:/config"
@@ -170,6 +177,7 @@ lib.mkMerge [
         environment = lsio // {
           PROWLARR__PORT = "9696";
           PROWLARR__SERVER__URLBASE = "/prowlarr";
+          PROWLARR__SERVER__ALLOWEDHOSTS = allowedHosts "prowlarr";
           PROWLARR__LOG__LEVEL = "info";
           PROWLARR__AUTH__AUTHENTICATION_REQUIRED = "false";
         };
@@ -184,6 +192,7 @@ lib.mkMerge [
         environment = lsio // {
           SONARR__PORT = "8989";
           SONARR__SERVER__URLBASE = "/sonarr";
+          SONARR__SERVER__ALLOWEDHOSTS = allowedHosts "sonarr";
           SONARR__LOG__LEVEL = "info";
           SONARR__AUTH__AUTHENTICATION_REQUIRED = "false";
         };
@@ -201,6 +210,7 @@ lib.mkMerge [
         environment = lsio // {
           RADARR__PORT = "7878";
           RADARR__SERVER__URLBASE = "/radarr";
+          RADARR__SERVER__ALLOWEDHOSTS = allowedHosts "radarr";
           RADARR__LOG__LEVEL = "info";
           RADARR__AUTH__AUTHENTICATION_REQUIRED = "false";
         };
@@ -345,6 +355,23 @@ lib.mkMerge [
   (envFile "sonarr" "SONARR__AUTH__APIKEY=${ph.sonarr_key}\n")
   (envFile "radarr" "RADARR__AUTH__APIKEY=${ph.radarr_key}\n")
   (envFile "bazarr" "BAZARR__AUTH__APIKEY=${ph.bazarr_key}\n")
+  {
+    # qbittorrent restarts on its own (image bump, health check) don't make
+    # gluetun re-run its port-forward up command, so push the current
+    # forwarded port once the web UI answers.
+    systemd.services.podman-qbittorrent.postStart = ''
+      podman=${lib.getExe pkgs.podman}
+      port=$($podman exec gluetun cat /tmp/gluetun/forwarded_port) || exit 0
+      for _ in $(seq 30); do
+        $podman exec gluetun wget -qO- \
+          --post-data "json={\"listen_port\":$port}" \
+          http://127.0.0.1:5656/api/v2/app/setPreferences && exit 0
+        sleep 2
+      done
+      echo "could not set qbittorrent listen port to $port" >&2
+    '';
+  }
+
   (envFile "unpackerr" ''
     UN_SONARR_0_API_KEY=${ph.sonarr_key}
     UN_RADARR_0_API_KEY=${ph.radarr_key}
