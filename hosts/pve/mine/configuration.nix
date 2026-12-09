@@ -9,6 +9,7 @@
     map lib.custom.relativeToNixOSModules [
       "pve-vm.nix"
       "nix.nix"
+      "rex-server.nix"
       # "style.nix"
     ]
     ++ lib.custom.scanPaths ./modules;

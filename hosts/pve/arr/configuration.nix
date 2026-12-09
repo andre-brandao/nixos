@@ -20,8 +20,32 @@
     map lib.custom.relativeToNixOSModules [
       "pve-vm.nix"
       "nix.nix"
+      "rex-server.nix"
     ]
     ++ lib.custom.scanPaths ./modules;
+
+  # Rex: rex --server arr.fable-company.ts.net
+  custom.rexServer = {
+    enable = true;
+    sessions.arr = [
+      {
+        name = "downloads";
+        command = "journalctl -f -n 50 -u podman-gluetun -u podman-qbittorrent -u podman-decluttarr";
+      }
+      {
+        name = "apps";
+        command = "journalctl -f -n 50 -u 'podman-*' -u traefik";
+      }
+      {
+        name = "htop";
+        command = "htop";
+      }
+      {
+        name = "shell";
+        cwd = "/srv/arr";
+      }
+    ];
+  };
 
   networking.hostName = "arr";
   time.timeZone = "America/Sao_Paulo";
