@@ -81,8 +81,22 @@ in
           group_wait = "1m";
           group_interval = "10m";
           repeat_interval = "12h";
+          # Alerts that stay visible in Grafana (overview count, Media stack's
+          # health table) but send nothing.
+          routes = [
+            {
+              # one flaky public tracker failing and coming back; "All indexers
+              # are unavailable" (no searches at all) does not match and still notifies
+              matchers = [
+                ''alertname="ArrHealthIssue"''
+                ''message=~"Indexers unavailable due to failures.*"''
+              ];
+              receiver = "dashboard-only";
+            }
+          ];
         };
         receivers = [
+          { name = "dashboard-only"; }
           {
             name = "notify";
             discord_configs = [
