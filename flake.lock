@@ -205,6 +205,30 @@
         "type": "github"
       }
     },
+    "hex": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797643918,
+        "narHash": "sha256-/ft91arVLUUlNCcN6pXO+CSjQE9Va6NkVre3MqVfjww=",
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "26e54a836bad1398b825bccd436b67eb573004b5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "ref": "v3.9.1",
+        "repo": "hex",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -430,6 +454,7 @@
       "inputs": {
         "color-schemes": "color-schemes",
         "disko": "disko",
+        "hex": "hex",
         "home-manager": "home-manager",
         "little-arms": "little-arms",
         "nix-minecraft": "nix-minecraft",

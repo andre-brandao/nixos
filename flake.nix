@@ -159,6 +159,16 @@
     # its libghostty-vt build needs zig_0_17.
     little-arms.url = "github:andre-brandao/little-arms/nix-flake";
 
+    # Hex: local voice dictation, built from source. Pinned to a release tag
+    # (the default branch is the dev channel). Follows unstable because it needs
+    # rustc 1.97+. Its glibc must not be older than the system one, or the Vulkan
+    # driver fails to load and the window does not open.
+    hex = {
+      url = "github:anomalyco/hex/v3.9.1";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.home-manager.follows = "home-manager";
+    };
+
 
     shell = {
       url = "github:andre-brandao/gpui-shell/dev";

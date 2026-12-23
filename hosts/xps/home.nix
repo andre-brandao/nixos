@@ -12,25 +12,25 @@
   imports = [
     # Rex terminal multiplexer: `rex` CLI + personal server (below).
     inputs.rex.homeManagerModules.default
+    # Hex voice dictation: `programs.hex` (below).
+    inputs.hex.homeManagerModules.default
   ]
-  ++ (
-    map lib.custom.relativeToHomeModules [
-      "style.nix"
+  ++ (map lib.custom.relativeToHomeModules [
+    "style.nix"
 
-      "programs/niri"
+    "programs/niri"
 
-      "programs/qemu.nix"
-      "programs/editors/helix"
-      "programs/editors/helix/lsp.nix"
+    "programs/qemu.nix"
+    "programs/editors/helix"
+    "programs/editors/helix/lsp.nix"
 
-      "terminal/shell"
-      "terminal/programs/lf"
-      "terminal/programs/nix.nix"
-      "terminal/programs/git.nix"
-      "terminal/programs/zoxide.nix"
-      "terminal/programs/cli-collection.nix"
-    ]
-  );
+    "terminal/shell"
+    "terminal/programs/lf"
+    "terminal/programs/nix.nix"
+    "terminal/programs/git.nix"
+    "terminal/programs/zoxide.nix"
+    "terminal/programs/cli-collection.nix"
+  ]);
 
   # Personal Rex server as a systemd user service (`journalctl --user -u rex`).
   # home-manager switch never restarts it: after a rex bump,
@@ -42,6 +42,17 @@
   systemd.user.services.rex = {
     Unit.After = [ "graphical-session.target" ];
     Install.WantedBy = lib.mkForce [ "graphical-session.target" ];
+  };
+
+  # Local voice dictation (`journalctl --user -u hex`).
+  programs.hex = {
+    enable = true;
+    autostart = true;
+    # Portuguese and English: Parakeet v3 detects which one is spoken. An
+    # English system would otherwise default to an English-only model.
+    model = "parakeet_v3";
+    language = "auto";
+    installModel = true; # user service downloads it to ~/.local/share/hex
   };
 
   programs = {
@@ -123,6 +134,7 @@
     remmina
 
     unstable.herdr
+    unstable.ladybird
   ];
 
   home.sessionVariables =

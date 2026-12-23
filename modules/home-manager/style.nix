@@ -53,6 +53,10 @@
     };
   };
 
+  # Tell apps the desktop is dark (portal color-scheme + GTK prefer-dark).
+  # Stylix only sets this through its gnome target, which is disabled above.
+  gtk.colorScheme = "dark";
+
   # GTK
   # TODO: fix this
   # gtk = {
@@ -70,7 +74,11 @@
 
   qt = {
     enable = true;
-    platformTheme.name = lib.mkForce "adwaita";
+    # Built into Qt itself, so it works for apps on any Qt 6 version (stable or
+    # unstable) and takes the dark Stylix palette and font from GTK.
+    platformTheme.name = lib.mkForce "gtk3";
+    # Only for Qt 5, whose gtk3 theme has no palette. The package has no Qt 6
+    # plugin, so Qt 6 apps ignore it and use Fusion with the palette above.
     style.name = lib.mkForce "adwaita-dark";
     style.package = lib.mkForce pkgs.adwaita-qt;
   };
