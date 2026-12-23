@@ -3,12 +3,7 @@ let
   additions = final: prev: {
     hyprland-preview-share-picker = final.callPackage ../pkgs/hyprland-preview-share-picker { };
     niri-scratchpad = final.callPackage ../pkgs/niri-scratchpad { };
-    # block/buzz CLI helpers, plus the Buzz 1.0 beta app and its plugin CLI,
-    # built from source.
-    buzzPackages = final.callPackage ../pkgs/buzz-app { };
-    buzz-sidecars = final.buzzPackages.buzz-sidecars;
-    buzz-app = final.buzzPackages.buzz-app;
-    buzzodz = final.buzzPackages.buzzodz;
+    buzz-app = final.callPackage ../pkgs/buzz-app { };
 
     steam = prev.steam.override {
       extraArgs = "-cef-disable-gpu-compositing";
@@ -52,7 +47,6 @@ let
       gpuishell = inputs.shell.packages.${system}.default;
       # calelestia = inputs.caelestia.packages.${system}.default;
       # elephant =
-      # zen-browser = inputs.zen-browser.packages.${system}.twilight;
     };
 
 in

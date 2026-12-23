@@ -38,7 +38,6 @@
       # proton vpn
       "float on, pin on, no_initial_focus on, move ((monitor_w*0.1)) ((monitor_h*0.1)), opacity 1.0 1.0, size (monitor_w*0.2) (monitor_h*0.5), match:title ^Proton VPN$"
       # other
-      "group set, match:initial_class zen-twilight"
       "float on, match:title ^Bitwarden$"
 
       # drawing

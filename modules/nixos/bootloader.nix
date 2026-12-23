@@ -3,7 +3,6 @@
   # Bootloader.
   boot.loader.timeout = 5;
   boot.loader.efi.canTouchEfiVariables = true;
-  boot.initrd.verbose = false;
 
   # # ----SYSTEMD----
   # boot.initrd.enable = true;

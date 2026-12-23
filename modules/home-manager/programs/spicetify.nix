@@ -8,7 +8,7 @@
   imports = [ inputs.spicetify.homeManagerModules.default ];
   programs.spicetify =
     let
-      spicePkgs = inputs.spicetify.legacyPackages.${pkgs.system};
+      spicePkgs = inputs.spicetify.legacyPackages.${pkgs.stdenv.hostPlatform.system};
     in
     {
       enable = true;

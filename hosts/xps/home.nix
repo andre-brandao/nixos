@@ -120,9 +120,7 @@
     devenv
     # unstable.insomnia
     unstable.bruno
-    buzz-sidecars # `buzz` CLI, git-credential-nostr
-    buzz-app # Buzz 1.0 beta (`Buzz`)
-    buzzodz # Buzz 1.0 plugin CLI
+    buzz-app # Buzz 1.0 (`Buzz`) and its `buzz` CLI
     git
     zsh
     gum
