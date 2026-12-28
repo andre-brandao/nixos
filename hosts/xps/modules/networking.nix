@@ -21,6 +21,11 @@
       #   }
     ];
     allowedUDPPortRanges = allowedTCPPortRanges;
+    # Bambu Lab printer discovery on the LAN (SSDP)
+    allowedUDPPorts = [
+      1990
+      2021
+    ];
   };
 
 }

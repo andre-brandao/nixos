@@ -95,6 +95,7 @@
     # wine
     # bottles
     # ---- 3D Modeling ---- #
+    bambu-studio
     # blender
     # ---- MEDIA ---- #
     ffmpeg

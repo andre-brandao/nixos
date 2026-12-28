@@ -21,6 +21,7 @@
     "idea"
     "minecraft-server"
     "unrar"
+    "bambu-studio"
   ];
 
   sshPublicKeys = [
