@@ -17,6 +17,7 @@ let
       "mine"
       "vault"
       "bambuddy"
+      "home-assistant"
     ];
     # built-in metrics endpoints
     traefik = map (h: t h 8082) [
@@ -25,6 +26,7 @@ let
       "vault"
       "mine"
       "bambuddy"
+      "home-assistant"
     ];
     cloudflared = [ (t "arr" 2000) ];
     # one job per app: all on host arr, so a shared job would clash on instance
