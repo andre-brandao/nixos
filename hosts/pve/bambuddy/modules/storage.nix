@@ -7,7 +7,7 @@
   fileSystems."/mnt/bambuddy" = {
     # LAN IP, not `truenas`: that name only resolves via Tailscale MagicDNS,
     # which isn't up yet at boot.
-    device = "192.168.0.250:/mnt/default/configs/bambuddy";
+    device = "10.10.10.11:/mnt/default/configs/bambuddy";
     fsType = "nfs";
     options = [
       "_netdev"

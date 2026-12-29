@@ -7,7 +7,7 @@
   fileSystems."/mnt/media" = {
     # LAN IP, not `truenas`: that name only resolves via Tailscale MagicDNS,
     # which isn't up yet at boot (mount failed -> every container failed).
-    device = "192.168.0.250:/mnt/default/media";
+    device = "10.10.10.11:/mnt/default/media";
     fsType = "nfs";
     options = [
       "_netdev"

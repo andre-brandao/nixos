@@ -50,7 +50,8 @@ resource "proxmox_virtual_environment_vm" "nixos_vm" {
   }
 
   network_device {
-    bridge = "vmbr0"
+    bridge  = "vmbr1"
+    vlan_id = 30 # dmz
   }
 
 

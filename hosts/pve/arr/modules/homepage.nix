@@ -19,7 +19,7 @@ let
   glancesPort = 61208; # Glances REST API for the Stats charts, localhost only
 
   tailnet = "arr.fable-company.ts.net";
-  truenas = "192.168.0.250";
+  truenas = "10.10.10.11";
   prometheus = "http://monitoring.fable-company.ts.net:9090";
   grafana = "http://monitoring.fable-company.ts.net:3000";
   url = path: "https://${tailnet}/${path}";

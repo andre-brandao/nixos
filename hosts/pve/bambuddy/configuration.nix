@@ -2,7 +2,7 @@
 #
 #   Web UI:       https://bambuddy.fable-company.ts.net   (tailnet only)
 #   Database:     /srv/bambuddy                 (VM disk: SQLite must not be on NFS)
-#   Print files:  /mnt/bambuddy                 (TrueNAS HDDs, NFS 192.168.0.250:/mnt/default/configs/bambuddy)
+#   Print files:  /mnt/bambuddy                 (TrueNAS HDDs, NFS 10.10.10.11:/mnt/default/configs/bambuddy)
 #
 # Install: cd hosts/pve/bambuddy/terraform && terraform init && terraform apply
 #          then on the VM: sudo tailscale up
