@@ -12,3 +12,6 @@ vault-secrets
 
 local.tfvars
 __bkp__/
+
+# local terraform state (hosts/mikrotik), can hold secrets
+*.tfstate*
