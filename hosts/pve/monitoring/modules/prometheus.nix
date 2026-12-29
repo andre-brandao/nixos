@@ -16,6 +16,7 @@ let
       "git"
       "mine"
       "vault"
+      "bambuddy"
     ];
     # built-in metrics endpoints
     traefik = map (h: t h 8082) [
@@ -23,6 +24,7 @@ let
       "git"
       "vault"
       "mine"
+      "bambuddy"
     ];
     cloudflared = [ (t "arr" 2000) ];
     # one job per app: all on host arr, so a shared job would clash on instance
